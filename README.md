@@ -27,6 +27,20 @@ work-assistant 从这两个日常问题出发：你把网页链接和整理要�
 
 > **当前版本：** 提供个人知识库与团队知识汇总原型，包括企业登录入口、一次性邀请码和汇总专用 Agent。团队功能已有隔离数据库、模型替身和浏览器自测；独立验收、真实企业登录及真实模型质量验证仍待完成。网站视频整理属于后续规划。[实现与验证范围](docs/specs/team-knowledge/evidence/implementation-20261128.md)
 
+## 预发布版本
+
+当前候选为 **v0.11.0-rc.1**，Python 包版本为 `0.11.0rc1`，包名仍是 `react-agent`。[下载与发布说明](https://github.com/weihuaguo270-ops/work-assistant/releases/tag/v0.11.0-rc.1) · [更新日志](CHANGELOG.md) · [安装与验证范围](docs/releases/v0.11.0-rc.1.md)
+
+从仓库获取固定版本：
+
+```bash
+git clone --branch v0.11.0-rc.1 --depth 1 https://github.com/weihuaguo270-ops/work-assistant.git
+cd work-assistant
+python -m pip install -e ".[service]"
+```
+
+Release 同时提供 wheel 和源码包；下载 wheel 后安装 `"./react_agent-0.11.0rc1-py3-none-any.whl[service]"`，企业入口使用 `[cloud]`。这是供试用与验收的预发布版本，团队独立验收和真实企业环境验证仍待完成。
+
 ## 快速开始
 
 使用 Python 3.10 或更新版本：

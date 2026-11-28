@@ -83,7 +83,7 @@
 
 - Pydantic 输入 v2 已单任务重跑：模型正确定位 `RootModel.__eq__` 的 alias 解包缺口，但在 60767 tokens 内未写补丁或运行测试，最终为 `terminal_submitted`、hidden failed、patch 0 bytes。输入歧义已排除，剩余问题是定位后的执行收敛；下一轮协议应增加无编辑进度门禁，不扩大预算。
 
-- 版本基线：`pyproject.toml` 为 **0.9.0**（CHANGELOG 最新已发布段同为 0.9.0）。仓库里另有 `v0.10.0` / `v0.10.1` 两个 tag，但它们只存在于侧分支（`backup/pre-split-wip`、`codex/daily-smoke-pr`），**不在 main 历史里**，也未随 CHANGELOG 发布。
+- 版本基线：当前候选版本为 **0.11.0rc1**（Git 标签 `v0.11.0-rc.1`）预发布，统一包版本、README 与 CHANGELOG。历史 GitHub Latest `v0.10.0` 来自侧分支，不是当前 main 的祖先；保留历史标签，不以其发布说明代表当前产品。候选发布不改变团队 P1/P2 的待独立验收状态，正式版另行验收。
 - 最近验证：FastAPI task runner、失败门禁、修复后复验、Docker sandbox、HTTP 应用（可选 Milvus RAG **未随 main 发布**，见 `DEPLOY.md`）
 - 可声称：受控软件任务执行、权限闸门、Format B 轨迹、回归评测、容器工具隔离
 - 不能声称：生产部署、长期线上 SLA、企业多租户权限体系、Milvus 生产容量（该后端未随 main 发布）
