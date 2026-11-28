@@ -1,0 +1,138 @@
+{
+  "schema_version": "spec-progress/v1",
+  "spec_id": "team-knowledge",
+  "source_spec": "docs/specs/team-knowledge/spec.md",
+  "updated_at": "2026-11-28T15:10:37.394784+00:00",
+  "stages": {
+    "P1": {
+      "name": "企业身份、实时授权与知识汇总",
+      "status": "in_progress",
+      "gate_command": "python scripts/ci/spec_stage_gate.py --spec team-knowledge --stage P1",
+      "acceptance": [
+        {
+          "id": "TK-P1-1",
+          "title": "2.0 实时共享与汇总边界",
+          "status": "complete",
+          "evidence": [
+            "tests/apps/docs_troubleshoot/test_team_knowledge.py",
+            "tests/apps/docs_troubleshoot/test_personal_kb_e2e.py",
+            "tests/apps/docs_troubleshoot/test_team_knowledge_browser.py"
+          ]
+        },
+        {
+          "id": "TK-P1-2",
+          "title": "独立复验及企业 IdP 登录",
+          "status": "in_progress",
+          "evidence": []
+        },
+        {
+          "id": "TK-P1-3",
+          "title": "2.1 一次性邀请码实现方自测",
+          "status": "complete",
+          "evidence": [
+            "tests/apps/docs_troubleshoot/test_team_knowledge.py",
+            "tests/apps/docs_troubleshoot/test_team_knowledge_browser.py",
+            "docs/specs/team-knowledge/evidence/implementation-20261128.md"
+          ]
+        }
+      ],
+      "last_gate": {
+        "status": "failed",
+        "report": "docs/specs/team-knowledge/evidence/P1-selftest.json",
+        "report_sha256": "ad410a34ab9fdac56f37247065ad69b7834e41aee9b2d48a83e9f0787dd04713"
+      },
+      "notes": "2.1 增加管理员生成、成员自助兑换的一次性邀请码；隔离 PostgreSQL 和 Chrome 实现方自测通过，包含并发消费、回滚和权限撤销。独立复验及真实企业 IdP/模型质量仍待完成。"
+    },
+    "P2": {
+      "name": "独立汇总 Agent 与访问范围",
+      "status": "in_progress",
+      "gate_command": "python scripts/ci/spec_stage_gate.py --spec team-knowledge --stage P2",
+      "acceptance": [
+        {
+          "id": "TK-P2-1",
+          "title": "2.0 独立 Agent、权限变更和历史隔离",
+          "status": "complete",
+          "evidence": [
+            "tests/apps/docs_troubleshoot/test_team_knowledge.py",
+            "tests/apps/docs_troubleshoot/test_team_knowledge_browser.py"
+          ]
+        },
+        {
+          "id": "TK-P2-2",
+          "title": "独立复验",
+          "status": "in_progress",
+          "evidence": []
+        }
+      ],
+      "last_gate": {
+        "status": "failed",
+        "report": "docs/specs/team-knowledge/evidence/P2-selftest.json",
+        "report_sha256": "65a4b810f1be013ad286baece3193f72a8af7dd4c283ee36e1f3c32c06940b65"
+      },
+      "notes": "2.0 实现方自测已覆盖实时源文档、汇总受众、独立 Agent、撤权历史和 Chrome 管理员/成员流程；独立复验及真实企业 IdP/模型质量仍待完成。"
+    },
+    "P3": {
+      "name": "网站视频知识整理",
+      "status": "not_started",
+      "gate_command": "python scripts/ci/spec_stage_gate.py --spec team-knowledge --stage P3",
+      "notes": "当前仅修正方案和移除错误的专用实现。待确定来源适配、媒体能力和工具契约，再注册具体测试。",
+      "acceptance": [
+        {
+          "id": "TK-P3-1-v2",
+          "title": "跨网站视频定位、字幕及音画读取的适配方案与工具契约",
+          "status": "not_started",
+          "evidence": []
+        },
+        {
+          "id": "TK-P3-2-v2",
+          "title": "现有 Agent 工具调用、追问、来源与时间点、授权保存和同源多成果",
+          "status": "not_started",
+          "evidence": []
+        },
+        {
+          "id": "TK-P3-3-v2",
+          "title": "多来源真实媒体内容质量、能力不足与失败回退、独立复验",
+          "status": "not_started",
+          "evidence": []
+        }
+      ],
+      "last_gate": null
+    }
+  },
+  "last_gate": {
+    "stage": "P2",
+    "status": "failed",
+    "report": "docs/specs/team-knowledge/evidence/P2-selftest.json",
+    "report_sha256": "65a4b810f1be013ad286baece3193f72a8af7dd4c283ee36e1f3c32c06940b65"
+  },
+  "superseded_gates": [
+    {
+      "stage": "P3",
+      "reason": "用户澄清网站视频业务目标，撤除绑定 YouTube 和 Gemini 的专用实现，其验收记录仅作历史依据。",
+      "gate": {
+        "status": "failed",
+        "report": "artifacts/team-knowledge/stage-gates/P3-latest.json",
+        "report_sha256": "6732a74a7bbdfbe1ad2bc14cdd4e857cd5889def199c0fbfce4ecf94e96b033e"
+      }
+    },
+    {
+      "stage": "P1",
+      "reason": "业务契约升级至2.0，旧快照与动态验收不再代表当前能力",
+      "gate": {
+        "status": "failed",
+        "report": "artifacts/team-knowledge/stage-gates/P1-latest.json",
+        "report_sha256": "75757d79ff82d60200e1a82ccb6b8a8074f701cfa7dfd0282b658158c2fb2bb4"
+      }
+    },
+    {
+      "stage": "P2",
+      "reason": "业务契约升级至2.0，旧快照与动态验收不再代表当前能力",
+      "gate": {
+        "status": "failed",
+        "report": "artifacts/team-knowledge/stage-gates/P2-latest.json",
+        "report_sha256": "aea5c4f00d3fc839fc903ebf0c53ed1e2f5a790437e0f9fd4b36c69c47275eb5"
+      }
+    }
+  ],
+  "spec_revision": "2.1"
+}

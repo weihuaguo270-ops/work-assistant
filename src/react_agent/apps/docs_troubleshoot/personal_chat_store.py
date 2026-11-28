@@ -9,6 +9,8 @@ model context window and must not delete stored turns for that reason.
 """
 from __future__ import annotations
 
+from .cloud_database import database
+
 import hashlib
 import json
 import re
@@ -47,7 +49,7 @@ def _sessions_dir(actor_id: str) -> Path:
 def _safe_session_id(session_id: str) -> str:
     raw = (session_id or "").strip()
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", raw)[:80]
-    if not safe:
+    if not safe or safe == "prefs":
         raise ValueError("session_id required")
     return safe
 
@@ -128,6 +130,55 @@ def _write_json(path: Path, data: Any) -> None:
     from react_agent.apps.docs_troubleshoot.personal_storage import write_json_atomic
 
     write_json_atomic(path, data)
+
+
+def _read_record(actor_id: str, key: str) -> Any:
+    target = database.get()
+    if target is None:
+        return _read_json(_prefs_path(actor_id) if key == "prefs" else _session_path(actor_id, key))
+    with target.connect() as connection:
+        row = connection.execute(
+            "SELECT payload FROM cloud_chat_records WHERE actor_id = %s AND record_id = %s",
+            (actor_id, key),
+        ).fetchone()
+    return row["payload"] if row else None
+
+
+def _write_record(actor_id: str, key: str, data: dict) -> None:
+    target = database.get()
+    if target is None:
+        _write_json(_prefs_path(actor_id) if key == "prefs" else _session_path(actor_id, key), data)
+        return
+    from psycopg.types.json import Jsonb
+
+    with target.connect() as connection:
+        connection.execute(
+            """INSERT INTO cloud_chat_records (actor_id, record_id, payload) VALUES (%s, %s, %s)
+               ON CONFLICT (actor_id, record_id) DO UPDATE SET payload = EXCLUDED.payload""",
+            (actor_id, key, Jsonb(data)),
+        )
+
+
+def _session_records(actor_id: str, document_id: str | None, cap: int):
+    target = database.get()
+    if target is None:
+        files = sorted(_sessions_dir(actor_id).glob("sess_*.json"),
+                       key=lambda path: path.stat().st_mtime, reverse=True)
+        for path in files:
+            raw = _read_json(path)
+            if isinstance(raw, dict) and (raw.get("document_id") or None) == document_id:
+                yield path.stem, raw
+        return
+    with target.connect() as connection:
+        records = connection.execute(
+            """SELECT record_id, payload FROM cloud_chat_records
+               WHERE actor_id = %s AND record_id <> 'prefs'
+                 AND (payload->>'document_id') IS NOT DISTINCT FROM %s
+               ORDER BY payload->>'updated_at' DESC, record_id LIMIT %s""",
+            (actor_id, document_id, cap),
+        ).fetchall()
+    for row in records:
+        yield row["record_id"], row["payload"]
 
 
 def _normalize_message(
@@ -241,7 +292,7 @@ def load_prefs(actor_id: str) -> dict[str, Any]:
     """Return actor chat prefs (may be empty defaults)."""
     safe = normalize_actor_id(actor_id)
     with _lock_for(safe):
-        raw = _read_json(_prefs_path(safe))
+        raw = _read_record(safe, "prefs")
     prefs = _empty_prefs()
     if not isinstance(raw, dict):
         return prefs
@@ -273,7 +324,7 @@ def save_prefs(actor_id: str, prefs: dict[str, Any]) -> dict[str, Any]:
     if isinstance(prefs.get("document_sessions"), dict):
         out["document_sessions"] = dict(prefs["document_sessions"])
     with _lock_for(safe):
-        _write_json(_prefs_path(safe), out)
+        _write_record(safe, "prefs", out)
     return out
 
 
@@ -320,14 +371,13 @@ def load_session(actor_id: str, session_id: str) -> dict[str, Any] | None:
     except ValueError:
         return None
     with _lock_for(safe):
-        path = _session_path(safe, sid)
-        raw = _read_json(path)
+        raw = _read_record(safe, sid)
         if not isinstance(raw, dict):
             return None
         normalized = _normalize_session(safe, raw, sid)
         if normalized.pop("_ids_backfilled", False):
             # Persist assigned ids without treating this as a content edit.
-            _write_json(path, normalized)
+            _write_record(safe, sid, normalized)
         return normalized
 
 
@@ -339,7 +389,7 @@ def save_session(actor_id: str, session: dict[str, Any]) -> dict[str, Any]:
     normalized.pop("_ids_backfilled", None)
     normalized["updated_at"] = _now()
     with _lock_for(safe):
-        _write_json(_session_path(safe, sid), normalized)
+        _write_record(safe, sid, normalized)
     return normalized
 
 
@@ -378,15 +428,7 @@ def list_sessions(
     cap = max(1, min(int(limit or MAX_LIST_SESSIONS), MAX_LIST_SESSIONS))
     summaries: list[dict[str, Any]] = []
     with _lock_for(safe):
-        root = _sessions_dir(safe)
-        files = sorted(root.glob("sess_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
-        for path in files:
-            raw = _read_json(path)
-            if not isinstance(raw, dict):
-                continue
-            if (raw.get("document_id") or None) != document_id:
-                continue
-            sid = str(raw.get("id") or path.stem)
+        for sid, raw in _session_records(safe, document_id, cap):
             session = _normalize_session(safe, raw, sid)
             summaries.append(_session_summary(session))
             if len(summaries) == cap:

@@ -6,8 +6,10 @@ import json
 import re
 import sqlite3
 import uuid
+from contextlib import nullcontext
 from typing import Any
 
+from react_agent.apps.docs_troubleshoot.cloud_database import database
 from react_agent.server.http_util import error_response
 
 
@@ -68,9 +70,14 @@ def handle_personal_agent_chat(
     request = {key: value for key, value in body.items() if key not in ("actor_id", "actor", "turn_id")}
     fingerprint = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
     path = _personal_database_path()
+    from react_agent.apps.docs_troubleshoot.cloud_database import CloudDatabase, advisory_lock
+
     lock_name = hashlib.sha256(f"{actor}:{turn_id}".encode()).hexdigest()
-    lock_path = path.with_name(path.name + ".turn-locks") / lock_name
-    with try_file_lock(lock_path) as locked:
+    if isinstance(path, CloudDatabase):
+        lock = advisory_lock(path, "personal-turn:" + lock_name, wait=False)
+    else:
+        lock = try_file_lock(path.with_name(path.name + ".turn-locks") / lock_name)
+    with lock as locked:
         if not locked:
             return error_response("turn_in_progress", "这条请求仍在处理，请稍后查询原结果。", request_id, 409)
         stored, created = open_chat_turn(path, actor, turn_id, fingerprint)
@@ -286,7 +293,7 @@ def _run_personal_agent_chat(body: dict, request_id: str, actor: str, *, turn_id
                 return error_response(
                     "session_scope_mismatch", "更新目标必须是会话绑定的文档", request_id, 409
                 )
-            if document_scope and "base_revision" not in write:
+            if (document_scope or database.get() is not None) and "base_revision" not in write:
                 return error_response("invalid_request", "请提供更新基准版本", request_id, 400)
             if "base_revision" in write:
                 base_revision = write["base_revision"]
@@ -294,7 +301,7 @@ def _run_personal_agent_chat(body: dict, request_id: str, actor: str, *, turn_id
                     return error_response("invalid_request", "base_revision 必须是正整数", request_id, 400)
         elif "document_id" in write:
             return error_response("invalid_request", "此写入操作无需指定文档", request_id, 400)
-    elif not document_scope:
+    elif not document_scope and database.get() is None:
         operation, write_target = infer_chat_write(
             instruction,
             focused_id=focused_id if focused_doc else "",
@@ -438,7 +445,7 @@ def _run_personal_agent_chat(body: dict, request_id: str, actor: str, *, turn_id
                 return error_response(
                     "invalid_request", str(fallback_exc), request_id, 400
                 )
-    from react_agent.harness.recorder import current_trajectory
+    from react_agent.harness.recorder import current_trajectory, transient_trajectory
     from react_agent.react_loop import (
         get_last_trajectory_steps,
         normalize_chat_history,
@@ -483,24 +490,25 @@ def _run_personal_agent_chat(body: dict, request_id: str, actor: str, *, turn_id
     partial_failure: str | None = None
     try:
         try:
-            answer = react_loop(
-                model_user_message,
-                max_steps=int(body.get("max_steps") or 8),
-                tool_defs=turn_tools,
-                history=history,
-            )
-            if not isinstance(answer, str):
-                answer = str(answer.get("output", answer))
-            traj = current_trajectory()
-            if traj is not None:
-                tid = getattr(traj, "session_id", "") or getattr(traj, "id", "") or ""
+            with transient_trajectory() if database.get() else nullcontext():
+                answer = react_loop(
+                    model_user_message,
+                    max_steps=int(body.get("max_steps") or 8),
+                    tool_defs=turn_tools,
+                    history=history,
+                )
+                if not isinstance(answer, str):
+                    answer = str(answer.get("output", answer))
+                traj = current_trajectory()
+                if traj is not None:
+                    tid = getattr(traj, "session_id", "") or getattr(traj, "id", "") or ""
             steps = get_last_trajectory_steps() or []
             change_summary = summarize_library_changes()
             turn_metrics = snapshot_llm_turn_metrics()
         except Exception as exc:  # noqa: BLE001
             change_summary = summarize_library_changes()
             if not change_summary.get("library_changed"):
-                return error_response("internal_error", str(exc)[:300], request_id, 500)
+                return error_response("internal_error", "对话处理失败。" if database.get() else str(exc)[:300], request_id, 500)
             partial_failure = str(exc)[:300]
             answer = (
                 "文档修改已保存，但 Agent 在完成答复时遇到错误。"

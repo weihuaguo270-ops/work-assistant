@@ -171,6 +171,9 @@ def active_tools_app() -> str:
 
 
 def _app_registry_and_defs(app: str) -> tuple[dict[str, Any], list[dict]]:
+    if app == "team_knowledge":
+        from react_agent.server.team_agent import TOOL_DEFINITIONS, TOOL_REGISTRY
+        return dict(TOOL_REGISTRY), list(TOOL_DEFINITIONS)
     if app in ("personal_kb", "personal"):
         from react_agent.apps.docs_troubleshoot.personal_agent import (
             TOOL_DEFINITIONS as PERSONAL_DEFS,
@@ -213,7 +216,7 @@ def get_registry(app: str | None = None) -> dict[str, Any]:
     ``personal_kb`` 仅暴露个人库工具（含受控的联网检索包装），避免 corpus 工具混入。
     """
     target = (app if app is not None else active_tools_app()).strip().lower()
-    if target in ("personal_kb", "personal"):
+    if target in ("personal_kb", "personal", "team_knowledge"):
         extra, _ = _app_registry_and_defs(target)
         return extra
     merged: dict[str, Any] = _core_registry()
@@ -225,7 +228,7 @@ def get_registry(app: str | None = None) -> dict[str, Any]:
 def get_tool_definitions(app: str | None = None) -> list[dict]:
     """返回当前应用应有的工具描述列表（不读全局 TOOL_DEFINITIONS）。"""
     target = (app if app is not None else active_tools_app()).strip().lower()
-    if target in ("personal_kb", "personal"):
+    if target in ("personal_kb", "personal", "team_knowledge"):
         _, extra = _app_registry_and_defs(target)
         return list(extra)
     defs = _core_definitions()

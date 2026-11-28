@@ -32,6 +32,9 @@ def app_system_prompt(question: str = "") -> Optional[str]:
         scoped = (active_tools_app() or "").strip().lower()
     except Exception:
         scoped = ""
+    if scoped == "team_knowledge":
+        from react_agent.server.team_agent import get_system_prompt
+        return get_system_prompt(question)
     if scoped in ("personal_kb", "personal"):
         from react_agent.apps.docs_troubleshoot.personal_agent import get_system_prompt
 

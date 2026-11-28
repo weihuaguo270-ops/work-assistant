@@ -25,6 +25,8 @@ from react_agent.server.auth import (
     unauthenticated_exposure_warning,
     validate_host_configuration,
 )
+from react_agent.apps.docs_troubleshoot.cloud_database import workspace_scope
+from react_agent.server import cloud_workspace
 from react_agent.server.chat_router import handle_chat, list_applications, normalize_app
 from react_agent.server.health import liveness_payload, package_version, readiness_payload
 from react_agent.server.http_util import error_response
@@ -286,11 +288,14 @@ def create_app(
     manager: TaskManager | None = None,
     chat_handler: ChatHandler = handle_chat,
     initialize_runtime: bool = True,
+    cloud: cloud_workspace.CloudSettings | None = None,
 ) -> FastAPI:
     selected_manager = manager or task_manager
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        if cloud is not None:
+            await run_in_threadpool(cloud_workspace.initialize, cloud)
         if initialize_runtime:
             from react_agent.tools import enable_app_tools
 
@@ -301,6 +306,9 @@ def create_app(
         title="react-agent service",
         version=package_version(),
         lifespan=lifespan,
+        docs_url=None if cloud else "/docs",
+        redoc_url=None if cloud else "/redoc",
+        openapi_url=None if cloud else "/openapi.json",
     )
     @api.middleware("http")
     async def request_guard(request: Request, call_next):
@@ -315,7 +323,25 @@ def create_app(
                 421,
             )
             return JSONResponse(payload, status_code=status)
-        if not _authorized(request):
+        if cloud is not None:
+            path = request.url.path
+            public = path in cloud_workspace.PUBLIC_PATHS
+            if not public and not cloud_workspace.cloud_business_path(path):
+                return cloud_workspace.error(404, "not_found", "当前工作区没有这个入口。")
+            if request.method not in {"GET", "HEAD", "OPTIONS"} and request.headers.get("origin") != cloud.origin:
+                return cloud_workspace.error(403, "invalid_origin", "请从企业工作区发起请求。")
+            user = await run_in_threadpool(cloud_workspace.lookup_user, cloud,
+                                           request.cookies.get(cloud_workspace.COOKIE))
+            request.state.cloud_user = user
+            if not public and user is None:
+                return cloud_workspace.error(401, "login_required", "请先登录企业工作区。")
+            if path.startswith('/v1/teams/') and any(part in path.split('/') for part in ('documents','ask','activity','favorites')) and '/collections/' not in path:
+                return cloud_workspace.error(410, 'collection_required', '请在管理员配置的知识汇总中访问资料和 Agent。')
+            headers = [(key, value) for key, value in request.scope["headers"] if key != b"x-actor-id"]
+            if user:
+                headers.append((b"x-actor-id", user["id"].encode("ascii")))
+            request.scope["headers"] = headers
+        elif not _authorized(request):
             status, payload = error_response(
                 "unauthorized", "missing or invalid credentials", request_id, 401
             )
@@ -335,7 +361,10 @@ def create_app(
                 )
                 return JSONResponse(payload, status_code=status)
 
-        response = await call_next(request)
+        with workspace_scope(cloud.database if cloud else None):
+            response = await call_next(request)
+        if cloud:
+            response.headers["Cache-Control"] = "no-store"
         response.headers.setdefault("X-Request-Id", request_id)
         return response
 
@@ -343,7 +372,8 @@ def create_app(
     async def validation_error(request: Request, exc: RequestValidationError):
         request_id = _request_id(request.headers.get("X-Request-Id"))
         status, payload = error_response("invalid_request", "request validation failed", request_id, 422)
-        payload["error"]["details"] = jsonable_encoder(exc.errors())
+        if not cloud:
+            payload["error"]["details"] = jsonable_encoder(exc.errors())
         return JSONResponse(payload, status_code=status)
 
     @api.exception_handler(Exception)
@@ -370,6 +400,28 @@ def create_app(
             readiness_payload, request_id=_request_id(x_request_id)
         )
         return JSONResponse(payload, status_code=status)
+
+    @api.get("/v1/workspace")
+    async def workspace(request: Request):
+        return {
+            "mode": "cloud" if cloud else "local",
+            "user": getattr(request.state, "cloud_user", None),
+            "cloud_url": cloud.origin if cloud else os.environ.get("WORK_ASSISTANT_CLOUD_LINK") or None,
+        }
+
+    @api.get("/v1/docs/personal/documents/{document_id}/export")
+    def export_personal_document(document_id: str, x_actor_id: str | None = Header(default=None)):
+        from react_agent.apps.docs_troubleshoot.personal_kb import get_document
+        from react_agent.server.handlers.personal_kb import _require_actor
+        from react_agent.server.team_knowledge import EXPORT_FORMAT, _snapshot
+
+        actor, problem = _require_actor(None, x_actor_id, uuid.uuid4().hex)
+        if problem:
+            return JSONResponse(problem[1], status_code=problem[0])
+        document = get_document(actor, document_id)
+        if document is None:
+            return cloud_workspace.error(404, "not_found", "文档不存在。")
+        return {"format": EXPORT_FORMAT, "document": _snapshot(document)}
 
     @api.get("/v1/info")
     async def info(x_request_id: str | None = Header(default=None)) -> dict[str, Any]:
@@ -596,11 +648,15 @@ def create_app(
             body["actor_id"] = x_actor_id.strip()
 
         def _personal_handler(req_body: dict, req_id: str):
-            return handle_personal_agent_chat(
-                req_body,
-                req_id,
-                actor_id=x_actor_id or req_body.get("actor_id"),
-            )
+            with workspace_scope(cloud.database if cloud else None):
+                try:
+                    return handle_personal_agent_chat(
+                        req_body, req_id, actor_id=x_actor_id or req_body.get("actor_id"),
+                    )
+                except Exception:
+                    if cloud is None:
+                        raise
+                    return error_response("internal_error", "对话处理失败。", req_id, 500)
 
         return _sse_response(_personal_handler, body, request_id)
 
@@ -955,6 +1011,16 @@ def create_app(
             return JSONResponse(payload, status_code=status)
         return _task_payload(record, request_id)
 
+    if cloud is not None:
+        from react_agent.server.team_knowledge import TeamError, router, team_error_handler
+
+        api.include_router(router)
+        from react_agent.server.team_collections import router as collections_router
+        from react_agent.server.team_agent import router as team_agent_router
+        api.include_router(collections_router)
+        api.include_router(team_agent_router)
+        api.add_exception_handler(TeamError, team_error_handler)
+        cloud_workspace.install_oidc(api, cloud)
     return api
 
 

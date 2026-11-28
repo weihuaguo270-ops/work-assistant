@@ -76,6 +76,8 @@ TOOL_PERMISSIONS: dict[str, PermissionLevel] = {
     "personal_update_bookmark": PermissionLevel.SAFE,
     "personal_list_bookmarks": PermissionLevel.SAFE,
     "personal_search_bookmarks": PermissionLevel.SAFE,
+    "collection_search": PermissionLevel.SAFE,
+    "collection_read": PermissionLevel.SAFE,
     "lookup_api": PermissionLevel.SAFE,
     "verify_citations": PermissionLevel.SAFE,
     # docs_troubleshoot 其余注册工具：纯解析/只读，显式标注为 SAFE

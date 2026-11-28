@@ -8,6 +8,8 @@ from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from threading import Lock
+
+from .cloud_database import CloudDatabase, PersonalConnection
 from typing import Any, Callable
 
 
@@ -17,37 +19,7 @@ class DocumentRevisionConflict(Exception):
         super().__init__("文档已被其他操作更新，请刷新后比较版本")
 
 
-_SCHEMA_LOCK = Lock()
-_SCHEMA_READY: set[Path] = set()
-_active_chat_turn: ContextVar[tuple[str, str, str] | None] = ContextVar("personal_chat_turn", default=None)
-
-
-def database_path(default_root: Path) -> Path:
-    configured = os.environ.get("REACT_AGENT_PERSONAL_KB_DB_PATH")
-    path = Path(configured).expanduser() if configured else default_root / "personal_kb.sqlite3"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return path.resolve()
-
-
-def _connect(path: Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(path, timeout=30, isolation_level=None)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA busy_timeout = 30000")
-    return connection
-
-
-def _ensure_schema(path: Path) -> None:
-    resolved = path.resolve()
-    if resolved in _SCHEMA_READY and resolved.is_file():
-        return
-    with _SCHEMA_LOCK:
-        if resolved in _SCHEMA_READY and resolved.is_file():
-            return
-        with closing(_connect(resolved)) as connection:
-            connection.execute("PRAGMA journal_mode = WAL")
-            connection.executescript(
-                """
+_PERSONAL_SCHEMA = """
                 CREATE TABLE IF NOT EXISTS personal_documents (
                     actor_id TEXT NOT NULL,
                     document_id TEXT NOT NULL,
@@ -84,12 +56,58 @@ def _ensure_schema(path: Path) -> None:
                 CREATE INDEX IF NOT EXISTS personal_documents_actor_position
                     ON personal_documents(actor_id, position);
                 """
-            )
+
+_SCHEMA_LOCK = Lock()
+_SCHEMA_READY: set[Path] = set()
+_active_chat_turn: ContextVar[tuple[str, str, str] | None] = ContextVar("personal_chat_turn", default=None)
+
+
+def database_path(default_root: Path) -> Path:
+    configured = os.environ.get("REACT_AGENT_PERSONAL_KB_DB_PATH")
+    path = Path(configured).expanduser() if configured else default_root / "personal_kb.sqlite3"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path.resolve()
+
+
+def _connect(path: Path | CloudDatabase) -> sqlite3.Connection | PersonalConnection:
+    if isinstance(path, CloudDatabase):
+        return PersonalConnection(path)
+    connection = sqlite3.connect(path, timeout=30, isolation_level=None)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA busy_timeout = 30000")
+    return connection
+
+
+def _ensure_schema(path: Path | CloudDatabase) -> None:
+    if isinstance(path, CloudDatabase):
+        # Initialized before serving the cloud application.
+        return
+    resolved = path.resolve()
+    if resolved in _SCHEMA_READY and resolved.is_file():
+        return
+    with _SCHEMA_LOCK:
+        if resolved in _SCHEMA_READY and resolved.is_file():
+            return
+        with closing(_connect(resolved)) as connection:
+            connection.execute("PRAGMA journal_mode = WAL")
+            connection.executescript(_PERSONAL_SCHEMA)
         _SCHEMA_READY.add(resolved)
 
 
+def initialize_cloud_schema(connection) -> None:
+    connection.execute(_PERSONAL_SCHEMA)
+
+
+def _begin_write(connection, actor_id: str) -> None:
+    if isinstance(connection, PersonalConnection):
+        connection.begin_write(actor_id)
+    else:
+        connection.execute("BEGIN IMMEDIATE")
+
+
 @contextmanager
-def active_chat_turn(path: Path, actor_id: str, turn_id: str, owner: str):
+def active_chat_turn(path: Path | CloudDatabase, actor_id: str, turn_id: str, owner: str):
     with closing(_connect(path)) as connection, connection:
         connection.execute(
             "UPDATE personal_chat_turns SET owner = ? WHERE actor_id = ? AND turn_id = ?",
@@ -107,11 +125,11 @@ def active_chat_turn(path: Path, actor_id: str, turn_id: str, owner: str):
             )
 
 
-def open_chat_turn(path: Path, actor_id: str, turn_id: str, fingerprint: str) -> tuple[sqlite3.Row, bool]:
+def open_chat_turn(path: Path | CloudDatabase, actor_id: str, turn_id: str, fingerprint: str) -> tuple[sqlite3.Row, bool]:
     _ensure_schema(path)
     with closing(_connect(path)) as connection, connection:
         inserted = connection.execute(
-            "INSERT OR IGNORE INTO personal_chat_turns (actor_id, turn_id, fingerprint) VALUES (?, ?, ?)",
+            "INSERT INTO personal_chat_turns (actor_id, turn_id, fingerprint) VALUES (?, ?, ?) ON CONFLICT (actor_id, turn_id) DO NOTHING",
             (actor_id, turn_id, fingerprint),
         )
         row = connection.execute(
@@ -121,7 +139,7 @@ def open_chat_turn(path: Path, actor_id: str, turn_id: str, fingerprint: str) ->
     return row, inserted.rowcount == 1
 
 
-def finish_chat_turn(path: Path, actor_id: str, turn_id: str, status: int, payload: dict[str, Any]) -> None:
+def finish_chat_turn(path: Path | CloudDatabase, actor_id: str, turn_id: str, status: int, payload: dict[str, Any]) -> None:
     with closing(_connect(path)) as connection, connection:
         connection.execute(
             "UPDATE personal_chat_turns SET result_json = ? WHERE actor_id = ? AND turn_id = ?",
@@ -129,7 +147,7 @@ def finish_chat_turn(path: Path, actor_id: str, turn_id: str, status: int, paylo
         )
 
 
-def chat_turn_writes(path: Path, actor_id: str, turn_id: str) -> list[dict[str, Any]]:
+def chat_turn_writes(path: Path | CloudDatabase, actor_id: str, turn_id: str) -> list[dict[str, Any]]:
     with closing(_connect(path)) as connection:
         row = connection.execute(
             "SELECT writes_json FROM personal_chat_turns WHERE actor_id = ? AND turn_id = ?",
@@ -208,17 +226,19 @@ def _insert_document(
 
 
 def ensure_actor_imported(
-    path: Path,
+    path: Path | CloudDatabase,
     actor_id: str,
     load_legacy: Callable[[], list[dict[str, Any]]],
 ) -> None:
+    if isinstance(path, CloudDatabase):
+        return
     _ensure_schema(path)
     connection = _connect(path)
     try:
         migration_query = "SELECT 1 FROM personal_document_migrations WHERE actor_id = ?"
         if connection.execute(migration_query, (actor_id,)).fetchone() is not None:
             return
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_write(connection, actor_id)
         imported = connection.execute(migration_query, (actor_id,)).fetchone()
         if imported is None:
             documents = load_legacy()
@@ -241,7 +261,7 @@ def ensure_actor_imported(
         connection.close()
 
 
-def load_documents(path: Path, actor_id: str) -> list[dict[str, Any]]:
+def load_documents(path: Path | CloudDatabase, actor_id: str) -> list[dict[str, Any]]:
     _ensure_schema(path)
     with closing(_connect(path)) as connection:
         return _load_documents(connection, actor_id)
@@ -250,7 +270,7 @@ def load_documents(path: Path, actor_id: str) -> list[dict[str, Any]]:
 def _load_documents(connection: sqlite3.Connection, actor_id: str) -> list[dict[str, Any]]:
     rows = connection.execute(
         """SELECT document_json, revision FROM personal_documents
-           WHERE actor_id = ? ORDER BY position, rowid""",
+           WHERE actor_id = ? ORDER BY position, document_id""",
         (actor_id,),
     ).fetchall()
     return [
@@ -260,7 +280,7 @@ def _load_documents(connection: sqlite3.Connection, actor_id: str) -> list[dict[
 
 
 def load_document(
-    path: Path, actor_id: str, document_id: str
+    path: Path | CloudDatabase, actor_id: str, document_id: str
 ) -> dict[str, Any] | None:
     _ensure_schema(path)
     with closing(_connect(path)) as connection:
@@ -275,12 +295,12 @@ def load_document(
 
 
 def save_document(
-    path: Path, actor_id: str, document: dict[str, Any]
+    path: Path | CloudDatabase, actor_id: str, document: dict[str, Any]
 ) -> dict[str, Any]:
     """Save one document row and append a revision using its loaded base."""
     _ensure_schema(path)
     with closing(_connect(path)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_write(connection, actor_id)
         saved = _save_document(connection, actor_id, document)
         _record_chat_write(connection, actor_id, saved, "updated")
     document["_revision"] = saved["_revision"]
@@ -288,7 +308,7 @@ def save_document(
 
 
 def save_ingest(
-    path: Path,
+    path: Path | CloudDatabase,
     actor_id: str,
     build_document: Callable[[list[dict[str, Any]]], dict[str, Any]],
     *,
@@ -297,7 +317,7 @@ def save_ingest(
     """Find a merge target and commit it under the same SQLite write lock."""
     _ensure_schema(path)
     with closing(_connect(path)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_write(connection, actor_id)
         candidates = _load_documents(connection, actor_id) if allow_merge else []
         document = build_document(candidates)
         saved = _save_document(connection, actor_id, document)
@@ -322,9 +342,9 @@ def _save_document(
             raise DocumentRevisionConflict(None)
         position = int(
             connection.execute(
-                "SELECT COALESCE(MAX(position), -1) + 1 FROM personal_documents WHERE actor_id = ?",
+                "SELECT COALESCE(MAX(position), -1) + 1 AS next_position FROM personal_documents WHERE actor_id = ?",
                 (actor_id,),
-            ).fetchone()[0]
+            ).fetchone()["next_position"]
         )
         revision = 1
         _insert_document(
@@ -361,7 +381,7 @@ def _save_document(
     return _record_revision(document, revision)
 
 
-def list_revisions(path: Path, actor_id: str, document_id: str) -> list[dict[str, Any]]:
+def list_revisions(path: Path | CloudDatabase, actor_id: str, document_id: str) -> list[dict[str, Any]]:
     _ensure_schema(path)
     with closing(_connect(path)) as connection:
         rows = connection.execute(
@@ -387,7 +407,7 @@ def list_revisions(path: Path, actor_id: str, document_id: str) -> list[dict[str
 
 
 def read_revision(
-    path: Path, actor_id: str, document_id: str, revision: int
+    path: Path | CloudDatabase, actor_id: str, document_id: str, revision: int
 ) -> dict[str, Any] | None:
     _ensure_schema(path)
     with closing(_connect(path)) as connection:
@@ -404,7 +424,7 @@ def read_revision(
 
 
 def restore_revision(
-    path: Path,
+    path: Path | CloudDatabase,
     actor_id: str,
     document_id: str,
     source_revision: int,
@@ -414,7 +434,7 @@ def restore_revision(
     _ensure_schema(path)
     connection = _connect(path)
     try:
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_write(connection, actor_id)
         current = connection.execute(
             """SELECT revision, position FROM personal_documents
                WHERE actor_id = ? AND document_id = ?""",
@@ -467,11 +487,11 @@ def restore_revision(
         connection.close()
 
 
-def delete_document(path: Path, actor_id: str, document_id: str, expected_revision: int) -> bool:
+def delete_document(path: Path | CloudDatabase, actor_id: str, document_id: str, expected_revision: int) -> bool:
     """Delete the confirmed revision and cascade to its version history."""
     _ensure_schema(path)
     with closing(_connect(path)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_write(connection, actor_id)
         deleted = connection.execute(
             "DELETE FROM personal_documents WHERE actor_id = ? AND document_id = ? AND revision = ?",
             (actor_id, document_id, expected_revision),
@@ -487,11 +507,11 @@ def delete_document(path: Path, actor_id: str, document_id: str, expected_revisi
         return False
 
 
-def reset_actor_for_test(path: Path, actor_id: str) -> None:
+def reset_actor_for_test(path: Path | CloudDatabase, actor_id: str) -> None:
     """Clear one actor's isolated test data."""
     _ensure_schema(path)
     with closing(_connect(path)) as connection:
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_write(connection, actor_id)
         connection.execute("DELETE FROM personal_documents WHERE actor_id = ?", (actor_id,))
         connection.execute("DELETE FROM personal_document_migrations WHERE actor_id = ?", (actor_id,))
         connection.execute("DELETE FROM personal_chat_turns WHERE actor_id = ?", (actor_id,))

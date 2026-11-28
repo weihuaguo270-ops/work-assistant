@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
+from react_agent.apps.docs_troubleshoot.cloud_database import CloudDatabase, advisory_lock, database
 from react_agent.apps.docs_troubleshoot.personal_sqlite_store import DocumentRevisionConflict
 from react_agent.paths import runtime_dir
 from react_agent.safety.net_guard import open_validated, validate_url
@@ -176,8 +177,11 @@ def actor_dir(actor_id: str) -> Path:
     return path
 
 
-def _lock_for(actor_id: str) -> threading.RLock:
+def _lock_for(actor_id: str):
     key = normalize_actor_id(actor_id)
+    target = database.get()
+    if target is not None:
+        return advisory_lock(target, "personal-chat:" + key)
     with _LOCKS_GUARD:
         lock = _LOCKS.get(key)
         if lock is None:
@@ -186,10 +190,10 @@ def _lock_for(actor_id: str) -> threading.RLock:
         return lock
 
 
-def _personal_database_path() -> Path:
+def _personal_database_path() -> Path | CloudDatabase:
     from react_agent.apps.docs_troubleshoot.personal_sqlite_store import database_path
 
-    return database_path(personal_root())
+    return database.get() or database_path(personal_root())
 
 
 def _now() -> str:

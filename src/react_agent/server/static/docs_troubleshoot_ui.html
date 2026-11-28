@@ -6,32 +6,41 @@
 <title>个人知识库</title>
 <style>
 :root {
-  --bg: #f3f5f7;
-  --sidebar: #f7f8fa;
-  --canvas: #fcfcfd;
+  color-scheme: light;
+  --bg: #f3f4f3;
+  --sidebar: #f7f8f7;
+  --canvas: #ffffff;
   --panel: #ffffff;
-  --border: #ccd3db;
-  --border-light: #e0e5eb;
-  --text: #232a32;
-  --muted: #586473;
-  --link: #205baa;
-  --hover: #edf0f4;
-  --active: #eaf1fa;
-  --accent-border: #b9cee8;
-  --shadow-sm: 0 1px 2px rgba(25, 38, 52, 0.08);
-  --shadow-md: 0 2px 5px rgba(25, 38, 52, 0.07), 0 8px 24px rgba(25, 38, 52, 0.09);
-  --error-bg: #fef5f5;
-  --error-border: #e8c5c5;
-  --error-text: #8b3a3a;
-  --warn-bg: #fef8f0;
-  --warn-border: #e5d5b8;
-  --warn-text: #7a5e2f;
-  --success-bg: #f0f5f0;
-  --success-border: #c3d8c3;
-  --success-text: #3a6b3a;
-
-  /* Column widths */
-  --left-width: 220px;
+  --border: #dce1de;
+  --border-light: #eaecea;
+  --text: #242a27;
+  --muted: #69736d;
+  --link: #27634f;
+  --accent: #2d5b49;
+  --hover: #eef1ee;
+  --active: #e9f1ec;
+  --accent-border: #c4d9cb;
+  --ring: #a5c6b4;
+  --shadow-sm: 0 1px 2px rgba(24, 39, 30, .04);
+  --shadow-md: 0 3px 6px -3px rgba(24, 39, 30, .08), 0 12px 28px -12px rgba(24, 39, 30, .14);
+  --shadow-lg: 0 8px 24px -12px rgba(24, 39, 30, .18), 0 24px 64px -20px rgba(24, 39, 30, .22);
+  --error-bg: #fff4f3;
+  --error-border: #efd2cf;
+  --error-text: #a3443c;
+  --warn-bg: #faf7ef;
+  --warn-border: #e8dcc1;
+  --warn-text: #826932;
+  --success-bg: #edf5ef;
+  --success-border: #cbdece;
+  --success-text: #386b48;
+  --spacing-unit: 8px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --motion-fast: 140ms;
+  --motion-enter: 220ms;
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --left-width: 240px;
   --resizer-width: 5px;
   --min-library-width: 510px;
   --min-chat-width: 360px;
@@ -51,11 +60,18 @@ body {
   min-height: 100vh;
   font-size: 14px;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body:has(#view-workspace.active) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 button:focus-visible, a:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: -2px;
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }
 
 /* ===== Views ===== */
@@ -185,13 +201,17 @@ button:focus-visible, a:focus-visible {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  background: var(--bg);
+  padding-bottom: 10px;
 }
 
 /* Banner */
 .banner {
   display: none;
-  padding: 10px 16px;
+  margin: 0 16px 10px;
+  padding: 9px 14px;
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
   font-size: 12px;
   line-height: 1.5;
   border-bottom: 1px solid var(--border-light);
@@ -204,8 +224,12 @@ button:focus-visible, a:focus-visible {
 }
 
 .workspace-main {
+  margin: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   display: grid;
-  grid-template-columns: clamp(232px, 22vw, 312px) 0px minmax(0, 1fr);
+  grid-template-columns: clamp(256px, 23vw, 304px) 0px minmax(0, 1fr);
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -239,7 +263,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .resizer {
-  background: var(--border-light);
+  background: var(--panel);
   cursor: col-resize;
   position: relative;
   user-select: none;
@@ -250,7 +274,7 @@ button:focus-visible, a:focus-visible {
   content: '';
   position: absolute;
   inset: 0 2px;
-  background: var(--border);
+  background: var(--border-light);
 }
 
 .resizer:hover,
@@ -318,7 +342,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .docs-header {
-  padding: 12px;
+  padding: 18px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -331,14 +355,15 @@ button:focus-visible, a:focus-visible {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .docs-search {
   width: 100%;
+  box-shadow: var(--shadow-sm);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 10px;
+  border-radius: 8px;
+  padding: 9px 11px;
   font: inherit;
   font-size: 13px;
   background: var(--panel);
@@ -399,13 +424,13 @@ button:focus-visible, a:focus-visible {
 }
 
 .doc-tag {
-  border: none;
+  border: 1px solid var(--border-light);
   background: var(--hover);
   color: var(--muted);
   font: inherit;
   font-size: 10px;
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: 5px;
   cursor: pointer;
   max-width: 100%;
   overflow: hidden;
@@ -470,25 +495,27 @@ button:focus-visible, a:focus-visible {
 }
 
 .docs-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .docs-count {
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   margin-left: 4px;
 }
 
 .docs-actions {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 6px;
 }
 
 .btn-import {
-  min-height: 30px;
-  padding: 3px 8px;
+  min-height: 32px;
+  padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--panel);
@@ -511,6 +538,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .btn-icon {
+  margin-left: auto;
   background: transparent;
   border: none;
   width: 30px;
@@ -533,13 +561,14 @@ button:focus-visible, a:focus-visible {
 .docs-list {
   flex: 1;
   overflow-y: auto;
-  padding: 6px;
+  padding: 10px 8px;
 }
 
 .doc-item {
   border: 1px solid transparent;
   border-radius: 6px;
-  margin-bottom: 3px;
+  margin-bottom: 6px;
+  transition: background-color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast);
 }
 
 .doc-item:hover {
@@ -547,14 +576,15 @@ button:focus-visible, a:focus-visible {
 }
 
 .doc-item.active {
-  background: var(--active);
+  background: var(--panel);
   border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm), inset 3px 0 0 var(--accent);
 }
 
 .doc-open {
   display: block;
   width: 100%;
-  padding: 9px 10px 3px;
+  padding: 11px 12px 4px;
   border: 0;
   border-radius: inherit;
   background: transparent;
@@ -594,7 +624,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .doc-item .doc-item-tags {
-  padding: 0 10px 8px;
+  padding: 0 12px 11px;
   margin-top: 0;
 }
 
@@ -611,7 +641,7 @@ button:focus-visible, a:focus-visible {
 
 .doc-item-meta {
   display: block;
-  margin: 0 10px 8px;
+  margin: 0 12px 8px;
   font-size: 11px;
   color: var(--muted);
   overflow: hidden;
@@ -687,18 +717,18 @@ button:focus-visible, a:focus-visible {
 
 .reader-open .detail-panel {
   visibility: visible;
-  animation: reader-enter 180ms ease-out;
+  animation: reader-enter var(--motion-enter) var(--ease-out);
 }
 
 .detail-toolbar {
-  padding: 6px 12px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border-light);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-shrink: 0;
-  min-height: 49px;
-  background: var(--canvas);
+  min-height: 58px;
+  background: var(--panel);
 }
 
 .detail-toolbar-left, .detail-toolbar-right {
@@ -725,7 +755,7 @@ button:focus-visible, a:focus-visible {
 .detail-body {
   flex: 1;
   overflow-y: auto;
-  padding: 28px clamp(16px, 3.5vw, 56px);
+  padding: 36px clamp(20px, 3.2vw, 52px) 64px;
   line-height: 1.7;
 }
 
@@ -753,8 +783,9 @@ button:focus-visible, a:focus-visible {
 }
 
 .article-title {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: clamp(23px, 2vw, 29px);
+  font-weight: 650;
+  letter-spacing: -.6px;
   line-height: 1.3;
   margin-bottom: 12px;
   overflow-wrap: anywhere;
@@ -784,8 +815,8 @@ button:focus-visible, a:focus-visible {
 }
 
 .article-content {
-  font-size: 15px;
-  line-height: 1.8;
+  font-size: 14px;
+  line-height: 1.9;
 }
 
 .article-content h1,
@@ -816,7 +847,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .article-content pre {
-  background: #f7f6f5;
+  background: var(--sidebar);
   border: 1px solid var(--border-light);
   border-radius: 5px;
   padding: 12px;
@@ -830,7 +861,7 @@ button:focus-visible, a:focus-visible {
 .article-content code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 0.9em;
-  background: #f7f6f5;
+  background: var(--sidebar);
   padding: 2px 5px;
   border-radius: 5px;
 }
@@ -866,7 +897,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .detail-edit {
-  padding: 32px 48px;
+  padding: 26px clamp(18px, 3vw, 40px);
 }
 
 .detail-edit label {
@@ -958,8 +989,8 @@ button:focus-visible, a:focus-visible {
 }
 
 .chat-header {
-  min-height: 49px;
-  padding: 8px 12px;
+  min-height: 58px;
+  padding: 12px 20px;
   border-bottom: 1px solid var(--border-light);
   display: flex;
   justify-content: space-between;
@@ -981,8 +1012,8 @@ button:focus-visible, a:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 49px;
-  padding: 6px 8px 6px 12px;
+  min-height: 58px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border-light);
 }
 
@@ -1055,7 +1086,7 @@ button:focus-visible, a:focus-visible {
     display: none;
     position: absolute;
     z-index: 10;
-    inset: 49px auto 0 0;
+    inset: 58px auto 0 0;
     width: min(76%, 260px);
     box-shadow: var(--shadow-md);
   }
@@ -1239,35 +1270,37 @@ button:focus-visible, a:focus-visible {
 .chat-thread {
   flex: 1;
   overflow-y: auto;
-  padding: 20px max(14px, calc((100% - var(--chat-measure)) / 2));
+  padding: 28px max(20px, calc((100% - var(--chat-measure)) / 2));
   background: var(--canvas);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 22px;
 }
 
 .chat-bubble {
-  max-width: 90%;
-  padding: 10px 13px;
+  max-width: 100%;
+  padding: 12px 15px;
   line-height: 1.6;
-  font-size: 13px;
+  font-size: 14px;
   white-space: pre-wrap;
   word-break: break-word;
   border: 1px solid;
-  border-radius: 6px;
+  border-radius: 12px;
 }
 
 .chat-bubble.user {
   align-self: flex-end;
-  background: var(--active);
-  border-color: var(--accent-border);
+  max-width: 90%;
+  background: var(--sidebar);
+  border-color: var(--border-light);
   color: var(--text);
 }
 
 .chat-bubble.assistant {
   align-self: flex-start;
-  background: #fff;
-  border-color: var(--border-light);
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
   color: var(--text);
 }
 
@@ -1418,24 +1451,26 @@ button:focus-visible, a:focus-visible {
 
 .chat-composer {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--panel);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  width: min(var(--chat-measure), calc(100% - 24px));
-  margin: 12px auto;
+  width: min(var(--chat-measure), calc(100% - 40px));
+  margin: 8px auto 20px;
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
   box-shadow: var(--shadow-md);
 }
 
 .chat-composer:focus-within {
-  border-color: var(--link);
+  border-color: var(--ring);
+  box-shadow: var(--shadow-md), 0 0 0 3px rgba(165, 198, 180, .13);
 }
 
 .chat-composer textarea {
   border: none;
   background: transparent;
-  padding: 14px 16px;
+  padding: 17px 18px;
   font: inherit;
   font-size: 13px;
   color: var(--text);
@@ -1461,7 +1496,8 @@ button:focus-visible, a:focus-visible {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--hover);
+  border-left: 3px solid var(--accent-border);
+  background: var(--sidebar);
   font-size: 12px;
 }
 
@@ -1711,14 +1747,13 @@ button:focus-visible, a:focus-visible {
 
 /* Identity info in footer */
 .workspace-footer {
-  padding: 6px 12px;
-  border-top: 1px solid var(--border-light);
+  padding: 10px 24px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 11px;
   color: var(--muted);
-  background: var(--sidebar);
+  background: var(--bg);
 }
 
 .footer-left {
@@ -1743,13 +1778,12 @@ button:focus-visible, a:focus-visible {
 
 .workspace-topbar {
   display: flex;
+  gap: 12px;
   align-items: center;
-  min-height: 42px;
+  min-height: 66px;
   flex-shrink: 0;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--panel);
-  box-shadow: var(--shadow-sm);
+  padding: 0 24px;
+  background: var(--bg);
   position: relative;
   z-index: 1;
 }
@@ -2107,6 +2141,188 @@ button:focus-visible, a:focus-visible {
   margin-top: 2px;
 }
 
+#chat-general-write select {
+  padding: 5px 6px; border: 1px solid var(--border); border-radius: 5px; color: var(--text); background: var(--panel);
+}
+
+/* Shared workspace primitives, following shadcn/ui's restrained component hierarchy. */
+::selection { background: #dceade; color: #203c2c; }
+button, input, select, textarea { font-family: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), box-shadow var(--motion-fast); }
+button:disabled { cursor: not-allowed; }
+input, textarea, select { accent-color: var(--accent); }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: #d1d7d2 transparent; }
+.workspace-brand { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; letter-spacing: -.2px; }
+.brand-mark { width: 26px; height: 28px; border: 1px solid var(--accent-border); border-radius: 7px; background: var(--panel); box-shadow: var(--shadow-sm); display: grid; place-content: center; color: var(--accent); }
+.brand-mark::before { content: ''; width: 11px; height: 13px; border: 1.5px solid currentColor; border-radius: 2px 4px 4px 2px; box-shadow: inset 3px 0 0 #e6eee8; }
+.workspace-divider { width: 1px; height: 17px; background: var(--border); margin: 0 5px; }
+.workspace-topbar h1 { font-size: 13px; font-weight: 500; color: var(--muted); }
+#btn-open-team { margin-left: auto; border: 1px solid var(--border); background: var(--panel); box-shadow: var(--shadow-sm); }
+.docs-header-row > div:first-child { display: flex; align-items: center; gap: 4px; }
+.btn-import:first-child { background: var(--accent); color: white; border-color: var(--accent); }
+.btn-import:first-child:hover { background: #234b3b; }
+.doc-item-title { font-weight: 550; }
+.doc-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 11px; line-height: 1.6; color: var(--muted); margin-top: 5px; margin-bottom: 5px; }
+.doc-item.active .doc-item-title { color: var(--accent); }
+.doc-tag { background: var(--panel); }
+.detail-tag { background: var(--active); color: var(--accent); padding: 3px 8px; border-radius: 5px; }
+.btn-toolbar, .btn-sm, .chat-header-btn { border-radius: var(--radius-sm); }
+#btn-edit-doc { background: var(--hover); border: 1px solid var(--border-light); }
+.article-header-top { align-items: flex-start; gap: 12px; }
+.article-header { padding-bottom: 24px; margin-bottom: 28px; }
+.article-lead { font-size: 14px; line-height: 1.8; }
+.article-content th { background: var(--sidebar); }
+.article-content th, .article-content td { font-size: 12px; }
+.article-content blockquote { border-color: var(--accent-border); }
+.article-title:focus { outline: none; }
+.detail-edit input, .detail-edit textarea { border-radius: 8px; box-shadow: var(--shadow-sm); }
+.chat-sidebar { background: #f9faf9; }
+.chat-sidebar-header .chat-title { font-size: 12px; font-weight: 550; color: var(--muted); }
+#btn-new-chat { border: 1px solid var(--border); background: var(--panel); box-shadow: var(--shadow-sm); padding: 4px 9px; }
+.chat-session-list { padding: 10px 8px; }
+.chat-history-item { padding: 9px 10px; margin-bottom: 3px; font-size: 12px; }
+.chat-history-item.active { background: var(--panel); box-shadow: var(--shadow-sm); border-color: var(--border); font-weight: 550; }
+.chat-header .chat-title { font-size: 13px; }
+.chat-context { margin: 10px 16px 0; padding: 8px 12px; border: 1px solid var(--border-light); border-left: 3px solid var(--accent-border); border-radius: 8px; background: var(--sidebar); }
+.chat-context-label { margin-bottom: 2px; }
+.chat-tool-activity { border-radius: 8px; border: 1px solid var(--border-light); background: var(--sidebar); padding: 8px 10px; font-size: 12px; }
+.chat-tool-activity summary { color: var(--muted); cursor: pointer; }
+.chat-tool-activity li { padding-block: 4px; }
+.chat-tool-activity li[data-state='running'] { color: var(--accent); }
+.chat-tool-activity li[data-state='error'] { color: var(--error-text); }
+.chat-empty { margin: auto; max-width: 380px; text-align: center; padding: 24px 10px 54px; color: var(--muted); }
+.chat-empty-mark { width: 40px; height: 44px; border: 1px solid var(--border); border-radius: 11px; display: grid; place-content: center; margin: 0 auto 20px; box-shadow: var(--shadow-sm); background: var(--panel); }
+.chat-empty-mark::before { content: ''; width: 16px; height: 20px; border: 1.5px solid var(--accent); border-radius: 3px 6px 6px 3px; box-shadow: inset 4px 0 0 var(--active); }
+.chat-empty h2 { font-size: 21px; font-weight: 550; line-height: 1.4; color: var(--text); margin-bottom: 10px; letter-spacing: -.4px; }
+.chat-empty p { font-size: 13px; line-height: 1.9; }
+.chat-runtime-summary-btn { color: var(--muted); padding: 4px 6px; border-radius: 5px; font-size: 11px; }
+.chat-runtime-summary-btn:hover { background: var(--hover); opacity: 1; }
+.chat-composer-actions { padding: 0 12px 12px; }
+.btn-send-capsule { width: 32px; height: 32px; border-radius: 10px; background: var(--accent); box-shadow: var(--shadow-sm); }
+.btn-send-capsule:disabled { opacity: .45; }
+.chat-auth-panel { font-size: 11px; padding: 7px 8px; background: var(--sidebar); border-radius: 6px; }
+.chat-bubble.user .chat-bubble-quote { border-left-color: var(--accent-border); }
+.chat-bubble-quote { border-left-color: var(--accent-border); background: var(--sidebar); border-radius: 0 6px 6px 0; }
+.chat-bubble.assistant.error, .chat-bubble.assistant.warn, .chat-bubble.assistant.success { padding: 12px 15px; }
+.quote-float-btn, .doc-context-menu, .chat-runtime-menu { border-radius: 10px; box-shadow: var(--shadow-lg); }
+.doc-context-menu button { padding: 8px 12px; }
+.identity-container { max-width: 450px; padding-top: clamp(48px, 14vh, 140px); }
+.identity-header { text-align: center; margin-bottom: 28px; }
+.identity-header .workspace-brand { justify-content: center; margin-bottom: 25px; }
+.identity-header h1 { font-size: 25px; letter-spacing: -.7px; font-weight: 600; }
+.identity-header p { font-size: 13px; margin-top: 8px; }
+.identity-panel { border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow-md); }
+.identity-panel input { border-radius: 8px; box-shadow: var(--shadow-sm); }
+.identity-panel .btn-primary { border-radius: 8px; background: var(--accent); border-color: var(--accent); min-height: 42px; }
+.identity-panel .btn-primary:hover { background: #234b3b; }
+.identity-panel a.btn { display: block; text-align: center; text-decoration: none; }
+.identity-hint { margin-top: 4px; font-size: 11px; }
+#cloud-entry { display: block; margin-bottom: 20px; color: var(--link); font-size: 12px; }
+.history-item { padding: 13px 16px; }
+.history-header, .history-preview-actions { padding: 14px 16px; }
+.detail-conflict { gap: 18px; padding: 20px; }
+@media (min-width: 901px) {
+  .workspace-main { transition: grid-template-columns var(--motion-enter) var(--ease-out); }
+  .document-workspace { transition: grid-template-columns var(--motion-enter) var(--ease-out); }
+  body:has(.resizer.resizing) .workspace-main, body:has(.resizer.resizing) .document-workspace { transition: none; }
+}
+@media (max-width: 900px) {
+  .workspace-container { padding-bottom: 0; }
+  .workspace-main { margin: 0 10px; border-radius: 12px; }
+  .workspace-topbar { padding-inline: 18px; min-height: 60px; }
+  .workspace-tabs { margin: 0 10px 8px; border: none; background: transparent; gap: 4px; }
+  .tab-btn { border: 1px solid transparent; border-radius: 7px; padding: 7px 10px; font-size: 12px; }
+  .tab-btn.active { background: var(--panel); color: var(--accent); border-color: var(--border); box-shadow: var(--shadow-sm); }
+  .docs-header-row { flex-wrap: nowrap; }
+  .docs-actions { width: auto; }
+  .docs-list { padding-inline: 12px; }
+  .workspace-footer { padding: 9px 18px; }
+  .banner { margin-inline: 10px; }
+  .detail-body { padding: 25px 24px 48px; }
+  .article-header-top { flex-direction: column; }
+  .article-actions { margin-bottom: 12px; }
+  .chat-empty { padding-bottom: 24px; }
+}
+@media (max-width: 480px) {
+  .workspace-brand { font-size: 12px; }
+  .workspace-divider { margin-inline: 0; }
+  .workspace-topbar { gap: 8px; padding-inline: 14px; }
+  .workspace-topbar h1 { font-size: 12px; }
+  .docs-actions { gap: 4px; }
+  .btn-import { font-size: 11px; padding-inline: 7px; }
+  .detail-toolbar { padding-inline: 10px; }
+  .chat-composer { width: calc(100% - 24px); margin-bottom: 12px; }
+  .chat-thread { padding-inline: 16px; }
+  .chat-composer textarea { font-size: 16px; }
+  .identity-container { padding-inline: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+
+/* Personal and team spaces share the same document organization controls. */
+.space-switcher { display:flex; gap:4px; margin-left:auto; padding:3px; background:var(--sidebar); border:1px solid var(--border-light); border-radius:9px; }
+.space-switcher .btn-toolbar { margin:0 !important; background:transparent !important; box-shadow:none !important; border:1px solid transparent !important; }
+.space-switcher .btn-toolbar.active { background:var(--panel) !important; border-color:var(--border) !important; box-shadow:var(--shadow-sm) !important; color:var(--accent); }
+.workspace-container[data-space="team"] > .workspace-main,
+.workspace-container[data-space="team"] > .workspace-tabs,
+.workspace-container[data-space="team"] > .banner { display:none !important; }
+#team-workspace-root { flex:1; min-height:0; position:relative; overflow:hidden; }
+#team-workspace-root[hidden] { display:none; }
+.team-connection { height:100%; overflow:auto; padding:clamp(24px,5vw,72px); background:var(--panel); }
+.team-connection-eyebrow { color:var(--accent); font-size:12px; }
+.team-connection h2 { font-size:28px; letter-spacing:-.7px; margin:12px 0; }
+.team-connection p { color:var(--muted); font-size:13px; line-height:1.9; }
+.team-connection-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin:36px 0; max-width:1000px; }
+.team-connection-steps article { padding:24px; border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-sm); }
+.team-connection-steps b { color:var(--accent); font-size:12px; }
+.team-connection-steps h3 { font-size:15px; margin:16px 0 8px; }
+#team-cloud-link { display:inline-flex; margin-bottom:12px; text-decoration:none; }
+#team-cloud-link.hidden { display:none; }
+.docs-header { position:relative; }
+.import-menu { position:static; }
+.docs-header-row { flex-wrap:nowrap; }
+.docs-actions { width:auto; }
+.docs-actions .btn-icon { margin-left:0; }
+.import-menu > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:12px; }
+.import-menu > summary::-webkit-details-marker, .library-filters > summary::-webkit-details-marker { display:none; }
+.import-options { position:absolute; top:56px; left:14px; right:14px; z-index:40; padding:5px; border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); background:var(--panel); }
+.import-options button { width:100%; border:0; background:transparent; padding:10px 12px; text-align:left; border-radius:6px; color:var(--text); font:inherit; font-size:12px; cursor:pointer; }
+.import-options button:hover { background:var(--hover); }
+.import-options span { display:block; margin-top:4px; color:var(--muted); font-size:11px; }
+.library-view { padding:10px 18px; border-bottom:1px solid var(--border-light); font-size:12px; }
+.library-view-row { display:flex; align-items:start; gap:8px; }
+.library-view select, .library-view input[type="date"], .library-view input[type="text"] { min-width:0; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; }
+.library-view-select { flex:1; }
+.library-filters { flex:1; min-width:0; }
+.library-filter-trigger { list-style:none; padding:7px 9px; cursor:pointer; border-radius:6px; color:var(--muted); border:1px solid var(--border); text-align:center; }
+.library-filters[open] { flex-basis:100%; }
+.library-view-row:has(.library-filters[open]) { flex-wrap:wrap; }
+.library-filter-body { padding:12px 0 0; display:grid; gap:12px; }
+.library-date-range { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.library-field { display:grid; gap:6px; color:var(--muted); font-size:11px; }
+.library-field[hidden] { display:none; }
+.library-field-label { color:var(--muted); margin:0; font-size:11px; }
+.library-tag-options { display:flex; flex-wrap:wrap; gap:6px; max-height:150px; overflow:auto; }
+.library-tag-option { display:flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid var(--border-light); border-radius:5px; cursor:pointer; }
+.library-tag-option:has(:checked) { background:var(--active); border-color:var(--accent-border); color:var(--accent); }
+.library-tag-option input { accent-color:var(--accent); }
+.library-filter-clear { justify-self:start; border:0; background:transparent; font:inherit; color:var(--accent); cursor:pointer; padding:3px 0; }
+.library-view-status { margin:8px 0 0; color:var(--muted); font-size:11px; line-height:1.7; }
+.library-filter-error { color:var(--error-text); font-size:11px; }
+.library-group-title { padding:16px 18px 7px; font-size:11px; font-weight:500; color:var(--muted); display:flex; justify-content:space-between; gap:10px; }
+.library-group-title span { font-variant-numeric:tabular-nums; }
+@media (max-width:640px) {
+  .workspace-topbar { flex-wrap:wrap; }
+  .workspace-topbar h1 { display:none; }
+  .space-switcher .btn-toolbar { padding:6px 9px; font-size:11px; }
+  .team-connection-steps { grid-template-columns:1fr; margin:24px 0; }
+  .team-connection h2 { font-size:23px; }
+}
+
 </style>
 </head>
 <body>
@@ -2115,11 +2331,13 @@ button:focus-visible, a:focus-visible {
 <div class="view active" id="view-identity">
   <div class="identity-container">
     <div class="identity-header">
+      <div class="workspace-brand"><span class="brand-mark" aria-hidden="true"></span><span>work-assistant</span></div>
       <h1>个人知识库</h1>
-      <p>请先确认员工身份</p>
+      <p>整理资料，连接你的工作知识。</p>
     </div>
 
-    <div class="identity-panel">
+    <div class="identity-panel" id="local-identity">
+      <a id="cloud-entry" class="hidden" href="/">进入企业工作区</a>
       <h2>确认身份</h2>
       <label for="actor-input">员工身份</label>
       <input
@@ -2136,6 +2354,9 @@ button:focus-visible, a:focus-visible {
         进入
       </button>
     </div>
+    <div class="identity-panel hidden" id="cloud-identity">
+      <a href="/auth/login" class="btn btn-primary">企业登录</a>
+    </div>
   </div>
 </div>
 
@@ -2143,7 +2364,13 @@ button:focus-visible, a:focus-visible {
 <div class="view" id="view-workspace">
   <div class="workspace-container">
     <header class="workspace-topbar">
-      <h1>个人知识库</h1>
+      <div class="workspace-brand"><span class="brand-mark" aria-hidden="true"></span><span>work-assistant</span></div>
+      <span class="workspace-divider" aria-hidden="true"></span>
+      <h1>知识工作区</h1>
+      <nav class="space-switcher" aria-label="工作区范围">
+        <button type="button" class="btn-toolbar active" id="btn-open-personal" aria-pressed="true">个人空间</button>
+        <button type="button" class="btn-toolbar" id="btn-open-team" aria-pressed="false">团队空间</button>
+      </nav>
     </header>
     <!-- Banner -->
     <div class="banner" id="llm-banner">
@@ -2169,8 +2396,13 @@ button:focus-visible, a:focus-visible {
               <span class="docs-count" id="doc-count">(0)</span>
             </div>
             <div class="docs-actions">
-              <button type="button" class="btn-import" id="btn-add-doc">导入文件</button>
-              <button type="button" class="btn-import" id="btn-add-folder">导入文件夹</button>
+              <details class="import-menu" id="docs-import-menu">
+                <summary class="btn-import">导入 <span aria-hidden="true">⌄</span></summary>
+                <div class="import-options">
+                  <button type="button" id="btn-add-doc">选择文件<span>可一次选择多份文档</span></button>
+                  <button type="button" id="btn-add-folder">选择文件夹<span>包含子文件夹中的支持文件</span></button>
+                </div>
+              </details>
               <button type="button" class="btn-icon" id="btn-reload-docs" title="刷新文档列表" aria-label="刷新文档列表">⟳</button>
             </div>
           </div>
@@ -2178,11 +2410,12 @@ button:focus-visible, a:focus-visible {
             type="search"
             class="docs-search"
             id="docs-search"
-            placeholder="搜索文档…"
+            placeholder="搜索文档或标签…"
             aria-label="搜索标题、摘要、正文或标签"
             autocomplete="off"
           >
         </div>
+        <div id="docs-view-controls"></div>
         <div class="docs-filter-bar" id="docs-filter-bar"></div>
         <div class="docs-status" id="docs-status" role="status"></div>
         <details class="docs-import-result" id="docs-import-result" hidden>
@@ -2207,6 +2440,7 @@ button:focus-visible, a:focus-visible {
           </div>
           <div class="detail-toolbar-right">
             <button class="btn-toolbar hidden" id="btn-edit-doc">编辑</button>
+            <button type="button" class="btn-toolbar hidden" id="btn-export-doc">导出</button>
           </div>
         </div>
         <div class="detail-body" id="detail-body"></div>
@@ -2247,6 +2481,15 @@ button:focus-visible, a:focus-visible {
             placeholder="输入说明，或粘贴链接、正文"
             rows="2"
           ></textarea>
+          <div class="chat-auth-panel" id="chat-general-write" hidden>
+            <label>个人库写入
+              <select id="chat-general-write-operation">
+                <option value="">仅对话</option>
+                <option value="save_draft">保存本次文稿</option>
+                <option value="ingest">导入本次资料</option>
+              </select>
+            </label>
+          </div>
           <div class="chat-auth-panel" id="chat-auth-panel" hidden>
             <label>
               <input type="checkbox" id="chat-update-auth-checkbox">
@@ -2285,6 +2528,20 @@ button:focus-visible, a:focus-visible {
       </div>
     </div>
 
+    <div id="team-workspace-root" hidden>
+      <section class="team-connection" id="team-connection">
+        <span class="team-connection-eyebrow">团队空间</span>
+        <h2>让知识在团队中流动</h2>
+        <p>按主题和时间汇集成员主动分享的资料，了解彼此关注的知识。</p>
+        <div class="team-connection-steps">
+          <article><b>01</b><h3>创建或加入团队</h3><p>使用企业账号登录。创建者成为管理员，由管理员添加已登录的企业成员。</p></article>
+          <article><b>02</b><h3>设置成员权限</h3><p>管理员配置汇总及可见成员；普通成员阅读获准资料，用独立 Agent 理解汇总。</p></article>
+          <article><b>03</b><h3>分享与整理</h3><p>个人文档先授权团队可见，管理员再按日期、标签和成员编排汇总。源文档保存后同步更新。</p></article>
+        </div>
+        <a id="team-cloud-link" class="btn-import hidden">进入企业工作区 ↗</a>
+        <p id="team-connect-status">当前为本机工作区。连接企业工作区后，可创建团队和管理成员。</p>
+      </section>
+    </div>
     <!-- Footer with identity info -->
     <div class="workspace-footer">
       <div class="footer-left">
@@ -2292,6 +2549,7 @@ button:focus-visible, a:focus-visible {
       </div>
       <div>
         <button type="button" class="footer-link" id="btn-change-actor">更换身份</button>
+        <button type="button" class="footer-link hidden" id="btn-cloud-logout">退出登录</button>
       </div>
     </div>
   </div>
@@ -2306,6 +2564,7 @@ button:focus-visible, a:focus-visible {
 <input type="file" id="folder-input-hidden" class="docs-file-input" webkitdirectory multiple tabindex="-1">
 
 <!-- RUNTIME_HELPERS -->
+<!-- TEAM_WORKSPACE -->
 <script>
 // ===== Floating Tooltip Layer =====
 // Create global floating tooltip for ctx-meter
@@ -2322,6 +2581,79 @@ function ensureCtxMeterTooltip() {
 
 // ===== State =====
 let currentActor = '';
+let workspaceMode = 'local';
+let teamWorkspace = null;
+let docsView = null;
+
+function showSpace(space) {
+  document.querySelector('.workspace-container').dataset.space = space;
+  document.getElementById('team-workspace-root').hidden = space !== 'team';
+  for (const name of ['personal', 'team']) {
+    const button = document.getElementById('btn-open-' + name);
+    button.classList.toggle('active', name === space);
+    button.setAttribute('aria-pressed', String(name === space));
+  }
+}
+
+async function initializeWorkspace() {
+  try {
+    const response = await fetch('/v1/workspace');
+    if (!response.ok) return;
+    const data = await response.json();
+    workspaceMode = data.mode || 'local';
+    const entry = document.getElementById('cloud-entry');
+    if (workspaceMode === 'local' && data.cloud_url) {
+      const url = new URL(data.cloud_url);
+      if (url.protocol === 'https:' || (url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))) {
+        entry.href = url.origin + '/ui';
+        entry.classList.remove('hidden');
+        const teamLink = document.getElementById('team-cloud-link');
+        teamLink.href = entry.href;
+        teamLink.classList.remove('hidden');
+      }
+    }
+    if (workspaceMode !== 'cloud') return;
+    document.getElementById('local-identity').classList.add('hidden');
+    document.getElementById('cloud-identity').classList.remove('hidden');
+    document.querySelector('.identity-header p').textContent = '使用企业账号进入工作区';
+    if (!data.user) return;
+    document.getElementById('btn-change-actor').classList.add('hidden');
+    document.getElementById('btn-cloud-logout').classList.remove('hidden');
+    document.getElementById('team-connection').remove();
+    teamWorkspace = window.TeamWorkspace.create(document.getElementById('team-workspace-root'), {
+      user: data.user,
+      getDocument: () => currentDocument?.id === currentDocumentId ? currentDocument : null,
+      onOpen: () => showSpace('team'),
+      onClose: () => showSpace('personal'),
+    });
+    await activateWorkspace(data.user.id, data.user.name || data.user.email);
+  } catch (error) {
+    showError('identity-error', '工作区暂时无法加载。');
+    console.error(error);
+  }
+}
+
+async function exportCurrentDocument() {
+  const doc = currentDocument;
+  const actor = currentActor;
+  if (!doc || doc.id !== currentDocumentId || !actor) return;
+  try {
+    const response = await fetch('/v1/docs/personal/documents/' + encodeURIComponent(doc.id) + '/export',
+      {headers: {'X-Actor-Id': actor}});
+    if (!response.ok) throw new Error('导出失败，请重试。');
+    const data = await response.json();
+    if (actor !== currentActor || doc.id !== currentDocumentId) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = doc.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 100) + '.work-assistant.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    if (actor === currentActor) alert(error.message);
+  }
+}
+
 let documents = [];
 let currentDocumentId = null;
 let currentDocument = null;
@@ -2636,6 +2968,7 @@ function clearWorkspaceClientState() {
   setWorkspaceTab('docs');
   document.getElementById('detail-body').replaceChildren();
   document.getElementById('btn-edit-doc').classList.add('hidden');
+  document.getElementById('btn-export-doc').classList.add('hidden');
   document.getElementById('btn-close-detail').classList.add('hidden');
   updateChatContext(null);
   resetChat();
@@ -2661,6 +2994,7 @@ function clearWorkspaceClientState() {
 }
 
 async function confirmIdentity() {
+  if (workspaceMode !== 'local') return;
   const raw = (document.getElementById('actor-input').value || '').trim();
 
   if (!raw) {
@@ -2674,10 +3008,21 @@ async function confirmIdentity() {
   }
 
   hideError('identity-error');
+  return activateWorkspace(raw, raw);
+}
+
+async function activateWorkspace(raw, label) {
   // Switching 工号 must not keep the previous actor's page state.
   clearWorkspaceClientState();
   currentActor = raw;
-  document.getElementById('ws-actor-label').textContent = raw;
+  showSpace('personal');
+  if (globalThis.LibraryView) {
+    if (!docsView) docsView = LibraryView.create(document.getElementById('docs-view-controls'), {
+      onChange: () => { renderDocsFilterBar(); renderDocuments(); },
+    });
+    docsView.setScope(workspaceMode + ':' + raw);
+  }
+  document.getElementById('ws-actor-label').textContent = label;
 
   showView('view-workspace');
 
@@ -3635,6 +3980,24 @@ async function persistSessionPrefs() {
   }
 }
 
+function renderChatEmptyState() {
+  const thread = document.getElementById('chat-thread');
+  if (thread.children.length) return;
+  const empty = document.createElement('div');
+  empty.className = 'chat-empty';
+  const mark = document.createElement('span');
+  mark.className = 'chat-empty-mark';
+  mark.setAttribute('aria-hidden', 'true');
+  const title = document.createElement('h2');
+  title.textContent = currentDocumentId ? '围绕这篇文档继续' : '从一份资料开始';
+  const description = document.createElement('p');
+  description.textContent = currentDocumentId
+    ? '选中原文带入对话，或直接提出问题。'
+    : '粘贴网页链接或正文，告诉 Agent 你想如何整理。';
+  empty.append(mark, title, description);
+  thread.appendChild(empty);
+}
+
 function renderSessionMessages(messages) {
   const thread = document.getElementById('chat-thread');
   thread.innerHTML = '';
@@ -3649,6 +4012,7 @@ function renderSessionMessages(messages) {
       quote: item.quote || null,
     });
   }
+  renderChatEmptyState();
 }
 
 function chatScopeQuery() {
@@ -3947,7 +4311,7 @@ async function checkLlmAvailability() {
 
 // ===== Document Functions =====
 function docsFilterActive() {
-  return !!(String(docsQuery || '').trim() || String(docsTagFilter || '').trim());
+  return !!(String(docsQuery || '').trim() || String(docsTagFilter || '').trim() || (docsView && LibraryView.active(docsView.getState())));
 }
 
 function renderDocsFilterBar() {
@@ -3978,6 +4342,7 @@ function renderDocsFilterBar() {
 function clearDocsFilters() {
   docsQuery = '';
   docsTagFilter = '';
+  if (docsView) docsView.clear();
   const searchEl = document.getElementById('docs-search');
   if (searchEl) searchEl.value = '';
   renderDocsFilterBar();
@@ -3994,6 +4359,7 @@ function scheduleDocsSearch(value) {
 }
 
 function setDocsTagFilter(tag) {
+  if (docsView) { docsView.toggleTag(tag); return; }
   docsTagFilter = PKR.normalizeTag ? PKR.normalizeTag(tag) : String(tag || '').trim();
   renderDocsFilterBar();
   loadDocuments();
@@ -4022,7 +4388,8 @@ async function loadDocuments() {
     }
 
     documents = data.documents || data.bookmarks || data.sources || [];
-    if (!docsFilterActive()) {
+    if (docsView) docsView.setCatalog(documents);
+    if (!String(docsQuery || '').trim() && !docsTagFilter) {
       docsLibraryCount = documents.length;
     }
     renderDocsFilterBar();
@@ -4040,16 +4407,23 @@ function renderDocuments() {
   closeDocumentMenu();
   const container = document.getElementById('docs-list');
   const countEl = document.getElementById('doc-count');
+  const organized = docsView ? LibraryView.organize(documents, docsView.getState()) : {documents, groups: [{label:'', documents}]};
+  const visibleDocuments = organized.documents;
   const empty = PKR.docsListEmptyState
     ? PKR.docsListEmptyState({
         libraryCount: docsLibraryCount,
-        resultCount: documents.length,
+        resultCount: visibleDocuments.length,
         q: docsQuery,
         tag: docsTagFilter,
       })
     : null;
 
-  countEl.textContent = `(${documents.length})`;
+  countEl.textContent = `(${visibleDocuments.length})`;
+  if (!visibleDocuments.length && docsFilterActive()) {
+    container.innerHTML = `<div class="docs-empty">没有符合条件的文档。<br><button type="button" class="docs-filter-clear" id="docs-empty-reset">清除筛选</button></div>`;
+    document.getElementById("docs-empty-reset").addEventListener("click", clearDocsFilters);
+    return;
+  }
 
   if (empty && empty.kind !== 'ok') {
     container.innerHTML = `<div class="docs-empty">${esc(empty.message)}</div>`;
@@ -4065,7 +4439,7 @@ function renderDocuments() {
     return;
   }
 
-  container.innerHTML = documents.map(doc => {
+  const renderCard = doc => {
     const fileSource = doc.source_relative_path || doc.filename;
     const source = doc.url
       ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">${esc(truncateUrl(doc.url))}</a>`
@@ -4087,12 +4461,16 @@ function renderDocuments() {
       <div class="doc-item ${isActive ? 'active' : ''}" data-id="${esc(doc.id)}">
         <button type="button" class="doc-open" aria-haspopup="menu" aria-expanded="false"${isActive ? ' aria-current="true"' : ''}>
           <span class="doc-item-title">${esc(doc.title || '未命名文档')}</span>
+          ${doc.summary ? `<span class="doc-summary">${esc(doc.summary)}</span>` : ''}
         </button>
         <div class="doc-item-meta"${doc.source_relative_path ? ` title="${esc(fileSource)}"` : ''}>${source} · ${date}</div>
         ${tagsHtml}
       </div>
     `;
-  }).join('');
+  };
+  container.innerHTML = organized.groups.map(group =>
+    (group.label ? `<h3 class="library-group-title">${esc(group.label)}<span>${group.documents.length}</span></h3>` : '')
+    + group.documents.map(renderCard).join('')).join('');
 
   container.querySelectorAll('.doc-open').forEach(button => {
     button.addEventListener('click', async () => {
@@ -4219,6 +4597,7 @@ function renderDocumentDetail(doc) {
 
   // Show edit button
   document.getElementById('btn-edit-doc').classList.remove('hidden');
+  document.getElementById('btn-export-doc').classList.remove('hidden');
   document.getElementById('btn-close-detail').classList.remove('hidden');
 
   let content = '';
@@ -4235,6 +4614,7 @@ function renderDocumentDetail(doc) {
       <div class="article-header-top">
         <h2 class="article-title" id="article-title" tabindex="-1">${esc(doc.title || '未命名文档')}</h2>
         <div class="article-actions">
+          ${workspaceMode === 'cloud' ? '<button type="button" id="btn-document-visibility" class="btn-sm">读取可见范围…</button>' : ''}
           <button type="button" id="btn-version-history" class="btn-sm">版本历史</button>
         </div>
       </div>
@@ -4248,6 +4628,13 @@ function renderDocumentDetail(doc) {
   `;
 
   document.getElementById('btn-version-history').addEventListener('click', showVersionHistory);
+  const visibilityButton = document.getElementById('btn-document-visibility');
+  if (visibilityButton && window.PersonalSharing) {
+    PersonalSharing.label(doc, visibilityButton);
+    visibilityButton.addEventListener('click', () => PersonalSharing.open(doc, () => {
+      if (currentDocumentId === doc.id) PersonalSharing.label(doc, visibilityButton);
+    }));
+  }
 }
 
 const documentMenu = document.getElementById('doc-context-menu');
@@ -4467,6 +4854,7 @@ function closeDetail() {
   }
   document.getElementById('detail-body').replaceChildren();
   document.getElementById('btn-edit-doc').classList.add('hidden');
+  document.getElementById('btn-export-doc').classList.add('hidden');
   document.getElementById('btn-close-detail').classList.add('hidden');
   updateChatContext(null); // Clear reading context
   updateChatUpdateAuthUI(); // Hide authorization checkbox
@@ -5013,6 +5401,22 @@ function addVersionHistoryButton() {
 }
 const docsFileInput = document.getElementById('file-input-hidden');
 const docsFolderInput = document.getElementById('folder-input-hidden');
+document.getElementById('btn-open-team').addEventListener('click', () => {
+  if (teamWorkspace) teamWorkspace.open(); else showSpace('team');
+});
+document.getElementById('btn-open-personal').addEventListener('click', () => {
+  if (teamWorkspace) teamWorkspace.close(); else showSpace('personal');
+});
+for (const id of ['btn-add-doc', 'btn-add-folder']) {
+  document.getElementById(id).addEventListener('click', () => { document.getElementById('docs-import-menu').open = false; });
+}
+document.addEventListener('click', event => {
+  const menu = document.getElementById('docs-import-menu');
+  if (menu && !menu.contains(event.target)) menu.open = false;
+});
+document.getElementById('docs-import-menu').addEventListener('keydown', event => {
+  if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
+});
 const docsFileButton = document.getElementById('btn-add-doc');
 const docsFolderButton = document.getElementById('btn-add-folder');
 const docsImportResult = document.getElementById('docs-import-result');
@@ -5352,6 +5756,7 @@ function appendQuoteBlock(parent, quote) {
 
 function appendChatBubble(role, text, className = '', options = {}) {
   const thread = document.getElementById('chat-thread');
+  thread.querySelector('.chat-empty')?.remove();
   const bubble = document.createElement('div');
   const classes = `chat-bubble ${role} ${className}`.trim();
   bubble.className = classes;
@@ -5399,6 +5804,7 @@ function appendChatBubble(role, text, className = '', options = {}) {
 
 function beginAssistantStreamBubble() {
   const thread = document.getElementById('chat-thread');
+  thread.querySelector('.chat-empty')?.remove();
   const bubble = document.createElement('div');
   bubble.className = 'chat-bubble assistant has-md streaming';
   const body = document.createElement('div');
@@ -5490,6 +5896,7 @@ function settleAssistantToolActivity(state, outcome) {
   if (!state.pendingTool) return;
   const { row, label } = state.pendingTool;
   row.textContent = label + ' · ' + outcome;
+  row.dataset.state = outcome === '已返回' ? 'complete' : 'error';
   state.pendingTool = null;
 }
 
@@ -5504,6 +5911,7 @@ function applyAssistantStreamEvent(state, event, data) {
     const label = personalToolActivityLabel(tool, args);
     const row = document.createElement('li');
     row.textContent = label + ' · 进行中…';
+    row.dataset.state = 'running';
     state.pendingTool = { tool, step: data.step, row, label };
     state.activityList.appendChild(row);
     state.activity.hidden = false;
@@ -5594,6 +6002,7 @@ async function consumePersonalChatStream(resp, handlers) {
 function resetChat() {
   const thread = document.getElementById('chat-thread');
   thread.innerHTML = '';
+  renderChatEmptyState();
   chatHistory = [];
   document.getElementById('chat-input').value = '';
   setChatSending(false);
@@ -5618,6 +6027,7 @@ function updateChatUpdateAuthUI() {
   checkbox.dataset.documentId = documentId;
   checkbox.dataset.revision = revision;
   panel.hidden = !doc;
+  document.getElementById('chat-general-write').hidden = workspaceMode !== 'cloud' || !!currentDocumentId;
   if (doc) document.getElementById('chat-update-auth-label').textContent =
     `授权更新「${doc.title || '未命名文档'}」第 ${revision} 版`;
 }
@@ -5649,6 +6059,10 @@ async function applyLibraryChangeFromChat(data, isCurrent) {
   if (!isCurrent() || currentDocumentId !== wasReading) return;
 
   const action = String((change && change.action) || '');
+  if (action === 'created' && workspaceMode === 'cloud' && window.PersonalSharing) {
+    const created = documents.find(doc => doc.id === docId);
+    if (created && isCurrent()) PersonalSharing.open(created);
+  }
   if ((action === 'updated' || action === 'merged') && wasReading === docId) {
     await openDocument(docId, isCurrent);
   }
@@ -5754,6 +6168,11 @@ async function sendChat(retry = null) {
       payload.quote = draftQuote;
     }
 
+    const generalWrite = document.getElementById('chat-general-write-operation');
+    if (!retry && workspaceMode === 'cloud' && !documentId && generalWrite.value) {
+      payload.library_write = {operation: generalWrite.value};
+      generalWrite.value = '';
+    }
     // Check for explicit write authorization from user
     const updateCheckbox = document.getElementById('chat-update-auth-checkbox');
     const authorizedRevision = Number(updateCheckbox.dataset.revision);
@@ -6000,6 +6419,16 @@ document.getElementById('actor-input').addEventListener('keypress', (e) => {
 });
 
 document.getElementById('btn-change-actor').addEventListener('click', changeActor);
+document.getElementById('btn-export-doc').addEventListener('click', exportCurrentDocument);
+document.getElementById('btn-cloud-logout').addEventListener('click', async () => {
+  try {
+    const response = await fetch('/auth/logout', {method: 'POST'});
+    if (!response.ok && response.status !== 401) throw new Error('退出失败，请重试。');
+    location.replace('/ui');
+  } catch (error) {
+    alert(error.message);
+  }
+});
 document.getElementById('btn-reload-docs').addEventListener('click', loadDocuments);
 document.getElementById('docs-search')?.addEventListener('input', (e) => {
   scheduleDocsSearch(e.target.value);
@@ -6164,6 +6593,7 @@ document.getElementById('chat-input').addEventListener('input', function() {
 
 // Focus on load
 window.addEventListener('load', () => {
+  initializeWorkspace();
   document.getElementById('actor-input').focus();
   loadColumnWidths();
   initResizers();

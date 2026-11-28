@@ -286,10 +286,10 @@ class ToolBoundary:
         ):
             from react_agent.tools import active_tools_app, get_registry
 
-            if active_tools_app() in ("personal_kb", "personal"):
-                # Only built-in personal tools use the request's actor and SQLite
-                # state. Explicit sandbox strategies keep their normal behavior.
-                use_sandbox = get_registry("personal_kb").get(call.name) is not fn
+            if active_tools_app() in ("personal_kb", "personal", "team_knowledge"):
+                # Built-in knowledge tools use the request's actor and storage
+                # scope. Explicit sandbox strategies keep their normal behavior.
+                use_sandbox = get_registry(active_tools_app()).get(call.name) is not fn
 
         def operation() -> Any:
             if use_sandbox:

@@ -257,3 +257,21 @@ def test_self_probe_does_not_depend_on_http_layer(monkeypatch):
     assert result["ok"] is True
     assert result.get("in_process") is True
 
+
+
+@pytest.mark.parametrize('app', ['', 'personal_kb', 'docs_troubleshoot', 'team_knowledge'])
+def test_team_analysis_tools_are_request_scoped_and_read_only(app,monkeypatch):
+    from react_agent import react_loop as rl
+    from react_agent.tools import get_registry,get_tool_definitions,set_request_app
+    set_request_app(app)
+    registry=get_registry()
+    names={item['function']['name'] for item in get_tool_definitions()}
+    if app=='team_knowledge':
+        assert set(registry)==names=={'collection_search','collection_read'}
+        client=Mock(tools=[{'name':'external_document_lookup'}])
+        monkeypatch.setattr(rl,'MCP_CLIENTS',[client])
+        output=rl._execute_tool_call_raw({'function':{'name':'external_document_lookup','arguments':'{}'}})
+        assert json.loads(output)['error_code']=='tool_not_found'
+        client.call_tool.assert_not_called()
+    else:
+        assert 'collection_search' not in registry and 'collection_read' not in names
