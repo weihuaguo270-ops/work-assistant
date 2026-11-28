@@ -9,7 +9,7 @@
     "PROJECT_STATUS_SUMMARY.md": "1b9f6c7d1f374f730f0ef13e5a0f61a24de6b5aa0dcc23466686736d619b8d29",
     "README.md": "04b73e8a3e300cf8509f49f9dacf184ce255048d6a89d9c7256b1dd5a30538e5",
     "ROADMAP.md": "6b2c0a761d97da0c8c89f40bbf894ce4d450994562138b157157db40d113cbeb",
-    "STATUS.md": "31a58f9f962d8527a1b6aa71084439e1ac194005d7a6fac8d777030cd3d3b009",
+    "STATUS.md": "d1a029d87f2770a18be565a2b08ea92c132fa283618ac53fa16502c67a970f2e",
     "architecture/agent-workflow.md": "f6328c414ac073ff005aa884811f1a21998df435dbb3d43f44d9171141e3d159",
     "architecture/core-architecture.md": "48f7173321b468580062650183dcbbbca932af93aa2a8bb80d014b90a52b5078",
     "architecture/harness-architecture.md": "b038616805ec677f27225c9ccf31ebc7102d3e3fd68d25178e828c712e653a72",
@@ -97,6 +97,6 @@
     "testing/frameworks/software-task-runner.md": "d49c429c594a4a85f746457fbd568c3f9505219a770c4b34829938c02020f5af",
     "testing/frameworks/step-watcher-baseline.md": "2f1f5ac3c5773029a80a65c01df257495e80c29d6bb8447ff880a9689531643d"
   },
-  "generated_at": "2026-11-28T08:35:14Z",
+  "generated_at": "2026-11-28T13:52:56Z",
   "note": "git-docs 评测语料基线；docs/ 变更后请复核 git_docs_cases.json 断言后刷新"
 }
