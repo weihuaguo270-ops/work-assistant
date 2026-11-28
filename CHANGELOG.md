@@ -83,6 +83,8 @@ Git tag: `v0.11.0-rc.1`。这是个人与团队知识工作区的预发布版本
 
 ### Fixed
 
+- 饱和测试改为模拟后台调用计数的读取结果，避免直接覆盖全局计数与尚在退出的工具线程竞争；运行时计数与超时行为不变。
+
 - The FastAPI surface — the container's default `react-agent-api` entry point — now shares
   `server/auth.py` for authentication and Host-header validation instead of reading its own
   `REACT_AGENT_API_KEY`. Following `DEPLOY.md` and setting `REACT_AGENT_AUTH_TOKEN` therefore
