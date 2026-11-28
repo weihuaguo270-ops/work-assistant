@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import threading
 import uuid
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
+from react_agent.apps.docs_troubleshoot.personal_sqlite_store import DocumentRevisionConflict
 from react_agent.paths import runtime_dir
 from react_agent.safety.net_guard import open_validated, validate_url
 
@@ -29,10 +31,14 @@ FETCH_TIMEOUT = 10.0
 MAX_ACTOR_LEN = 64
 MAX_SUMMARY_CHARS = 800
 MAX_KEYWORDS = 12
+MAX_TAGS = 8
 # Merge when keyword sets overlap strongly (no clustering).
 KEYWORD_MERGE_JACCARD = 0.5
 KEYWORD_MERGE_MIN_INTERSECTION = 2
 MAX_UPLOAD_BYTES = 2_000_000
+FOLDER_UPLOAD_SUFFIXES = {".pdf", ".txt", ".md", ".markdown", ".html", ".htm", ".json"}
+# Default list/search page size when the caller asks for "all matches".
+DEFAULT_SEARCH_TOP_K = 200
 
 _actor_override: ContextVar[str | None] = ContextVar(
     "docs_troubleshoot_actor_id", default=None
@@ -133,6 +139,25 @@ def normalize_actor_id(raw: str | None) -> str:
     return text
 
 
+PERSONAL_KB_REFUSE_PHRASE = "个人库中没有足够依据"
+_REFUSE_ANSWER_RE = re.compile(
+    r"^[\s\.\,\!\?\;\:\…，。！？；：、]*"
+    + re.escape(PERSONAL_KB_REFUSE_PHRASE)
+    + r"[\s\.\,\!\?\;\:\…，。！？；：、]*$"
+)
+
+
+def is_personal_kb_refusal(answer: str | None) -> bool:
+    """True only when the whole answer is the refuse phrase (plus light punctuation).
+
+    Capability blurbs that *mention* the phrase must not count as a refusal.
+    """
+    text = (answer or "").strip()
+    if not text:
+        return False
+    return bool(_REFUSE_ANSWER_RE.match(text))
+
+
 def personal_root() -> Path:
     """Root directory for all actors' personal stores."""
     path = runtime_dir(
@@ -161,17 +186,10 @@ def _lock_for(actor_id: str) -> threading.RLock:
         return lock
 
 
-def _documents_path(actor_id: str) -> Path:
-    return actor_dir(actor_id) / "documents.json"
+def _personal_database_path() -> Path:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import database_path
 
-
-def _bookmarks_path(actor_id: str) -> Path:
-    """Legacy filename used by earlier personal-KB cuts."""
-    return actor_dir(actor_id) / "bookmarks.json"
-
-
-def _legacy_sources_path(actor_id: str) -> Path:
-    return actor_dir(actor_id) / "sources.json"
+    return database_path(personal_root())
 
 
 def _now() -> str:
@@ -185,8 +203,11 @@ def _public_document(record: dict[str, Any]) -> dict[str, Any]:
         "title": record.get("title") or "",
         "summary": record.get("summary") or "",
         "keywords": list(record.get("keywords") or []),
+        # Visible topic labels (not the internal keyword bigrams).
+        "tags": list(record.get("tags") or []),
         "url": record.get("url") or "",
         "filename": record.get("filename") or "",
+        "source_relative_path": record.get("source_relative_path") or "",
         "requirement": record.get("requirement") or "",
         "kind": record.get("kind") or "text",
         "draft": bool(record.get("draft")),
@@ -194,6 +215,7 @@ def _public_document(record: dict[str, Any]) -> dict[str, Any]:
         "updated_at": record.get("updated_at") or "",
         "merged_from": record.get("merged_from") or "",
         "char_count": int(record.get("char_count") or 0),
+        "revision": int(record.get("_revision") or 1),
     }
 
 
@@ -221,13 +243,17 @@ def _normalize_record(item: dict[str, Any]) -> dict[str, Any]:
             kind = "file"
         else:
             kind = "text"
+    # Missing tags → empty list (legacy docs). Never invent from keywords.
+    raw_tags = item.get("tags") if "tags" in item else []
     return {
         "id": str(item.get("id") or item.get("source_id") or _new_id()),
         "title": str(item.get("title") or "未命名文档")[:120],
         "summary": str(item.get("summary") or ""),
         "keywords": list(item.get("keywords") or []),
+        "tags": _normalize_tags(raw_tags),
         "url": url,
         "filename": filename,
+        "source_relative_path": str(item.get("source_relative_path") or ""),
         "body": body,
         "requirement": str(item.get("requirement") or ""),
         "kind": kind,
@@ -236,100 +262,215 @@ def _normalize_record(item: dict[str, Any]) -> dict[str, Any]:
         "updated_at": item.get("updated_at") or item.get("ingested_at") or _now(),
         "char_count": int(item.get("char_count") or len(body)),
         "merged_from": str(item.get("merged_from") or ""),
+        "_revision": item.get("_revision"),
     }
 
 
-def _load_documents(actor_id: str) -> list[dict[str, Any]]:
-    for path in (_documents_path(actor_id), _bookmarks_path(actor_id)):
-        if path.is_file():
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                if isinstance(data, list):
-                    docs = [_normalize_record(x) for x in data if isinstance(x, dict)]
-                    if path.name == "bookmarks.json" and docs:
-                        _save_documents(actor_id, docs)
-                    return docs
-            except (json.JSONDecodeError, OSError):
-                pass
-    # One-shot migrate from early sources.json if present.
-    legacy = _legacy_sources_path(actor_id)
-    if legacy.is_file():
+def _load_legacy_documents(actor_id: str) -> list[dict[str, Any]]:
+    root = personal_root()
+    actor_path = root / actor_id
+    if os.name == "nt" and not any(entry.name == actor_id for entry in root.iterdir()):
+        return []
+    for name in ("documents.json", "bookmarks.json", "sources.json"):
         try:
-            raw = json.loads(legacy.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            raw = []
+            raw = json.loads((actor_path / name).read_text(encoding="utf-8-sig"))
+        except FileNotFoundError:
+            continue
+        if not isinstance(raw, list) or any(not isinstance(record, dict) for record in raw):
+            raise ValueError(f"个人库导入失败：{name} 必须包含文档列表")
+        if name != "sources.json":
+            return [_normalize_record(record) for record in raw]
         migrated: list[dict[str, Any]] = []
-        if isinstance(raw, list):
-            for item in raw:
-                if not isinstance(item, dict):
-                    continue
-                body = str(item.get("body") or item.get("content") or "")
-                title = str(item.get("title") or "未命名文档")
-                url = str(item.get("url") or "")
-                fields = draft_document_fields(body or title, title_hint=title, requirement="")
-                migrated.append(
-                    {
-                        "id": str(item.get("id") or item.get("source_id") or _new_id()),
-                        "title": fields["title"],
-                        "summary": fields["summary"],
-                        "keywords": fields["keywords"],
-                        "url": url,
-                        "filename": "",
-                        "body": body,
-                        "requirement": "",
-                        "kind": item.get("kind") or ("url" if url else "text"),
-                        "draft": True,
-                        "ingested_at": item.get("ingested_at") or _now(),
-                        "updated_at": item.get("ingested_at") or _now(),
-                        "char_count": len(body),
-                        "merged_from": "",
-                    }
-                )
-        if migrated:
-            _save_documents(actor_id, migrated)
-            return migrated
+        for item in raw:
+            body = str(item.get("body") or item.get("content") or "")
+            title = str(item.get("title") or "未命名文档")
+            url = str(item.get("url") or "")
+            fields = draft_document_fields(body or title, title_hint=title, requirement="")
+            migrated.append(
+                {
+                    "id": str(item.get("id") or item.get("source_id") or _new_id()),
+                    "title": fields["title"],
+                    "summary": fields["summary"],
+                    "keywords": fields["keywords"],
+                    "tags": [],
+                    "url": url,
+                    "filename": "",
+                    "body": body,
+                    "requirement": "",
+                    "kind": item.get("kind") or ("url" if url else "text"),
+                    "draft": True,
+                    "ingested_at": item.get("ingested_at") or _now(),
+                    "updated_at": item.get("ingested_at") or _now(),
+                    "char_count": len(body),
+                    "merged_from": "",
+                }
+            )
+        return migrated
     return []
+
+
+def _ensure_actor_store(actor_id: str) -> str:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import (
+        ensure_actor_imported,
+    )
+
+    safe = normalize_actor_id(actor_id)
+    path = _personal_database_path()
+    ensure_actor_imported(
+        path,
+        safe,
+        lambda: _load_legacy_documents(safe),
+    )
+    return safe
+
+
+def _load_documents(actor_id: str) -> list[dict[str, Any]]:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import load_documents
+
+    safe = _ensure_actor_store(actor_id)
+    path = _personal_database_path()
+    return [
+        _normalize_record(item)
+        for item in load_documents(path, safe)
+    ]
 
 
 _load_bookmarks = _load_documents
 
 
-def _save_documents(actor_id: str, documents: list[dict[str, Any]]) -> None:
-    path = _documents_path(actor_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(documents, ensure_ascii=False, indent=2), encoding="utf-8"
+def _load_document(actor_id: str, document_id: str) -> dict[str, Any] | None:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import load_document
+
+    safe = _ensure_actor_store(actor_id)
+    item = load_document(_personal_database_path(), safe, str(document_id))
+    return _normalize_record(item) if item is not None else None
+
+
+def _save_document(actor_id: str, document: dict[str, Any]) -> dict[str, Any]:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import save_document
+
+    return save_document(
+        _personal_database_path(), normalize_actor_id(actor_id), document
     )
 
 
-_save_bookmarks = _save_documents
+def list_documents(
+    actor_id: str,
+    *,
+    query: str = "",
+    tag: str = "",
+) -> list[dict[str, Any]]:
+    """List documents for an actor (newest first).
 
-
-def list_documents(actor_id: str) -> list[dict[str, Any]]:
-    """List documents for an actor (newest first)."""
-    items = _load_documents(actor_id)
-    return [_public_document(b) for b in reversed(items)]
+    Optional ``query`` / ``tag`` use the same retrieval rules as
+    ``search_documents`` / the Agent search tool.
+    """
+    q = (query or "").strip()
+    t = (tag or "").strip()
+    if not q and not t:
+        items = _load_documents(actor_id)
+        return [_public_document(b) for b in reversed(items)]
+    found = search_documents(
+        actor_id,
+        query=q,
+        tag=t,
+        top_k=DEFAULT_SEARCH_TOP_K,
+    )
+    return list(found.get("documents") or [])
 
 
 list_bookmarks = list_documents
 
 
-def list_sources(actor_id: str) -> list[dict[str, Any]]:
-    return list_documents(actor_id)
+def list_sources(actor_id: str, *, query: str = "", tag: str = "") -> list[dict[str, Any]]:
+    return list_documents(actor_id, query=query, tag=tag)
 
 
 def get_document(actor_id: str, document_id: str) -> dict[str, Any] | None:
     """Return one document including full body for citation / edit."""
-    safe = normalize_actor_id(actor_id)
-    for item in _load_documents(safe):
-        if str(item.get("id")) == str(document_id):
-            out = _public_document(item)
-            out["body"] = item.get("body") or ""
-            return out
-    return None
+    item = _load_document(actor_id, document_id)
+    if item is None:
+        return None
+    out = _public_document(item)
+    out["body"] = item.get("body") or ""
+    return out
 
 
 get_bookmark = get_document
+
+
+def list_document_revisions(actor_id: str, document_id: str) -> list[dict[str, Any]]:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import list_revisions
+
+    safe = normalize_actor_id(actor_id)
+    _ensure_actor_store(safe)
+    return list_revisions(_personal_database_path(), safe, str(document_id))
+
+
+def get_document_revision(
+    actor_id: str, document_id: str, revision: int
+) -> dict[str, Any] | None:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import read_revision
+
+    safe = _ensure_actor_store(actor_id)
+    record = read_revision(_personal_database_path(), safe, document_id, revision)
+    if record is None:
+        return None
+    return {**_public_document(record), "body": record["body"]}
+
+
+def restore_document_revision(
+    actor_id: str,
+    document_id: str,
+    *,
+    source_revision: int,
+    expected_revision: int,
+) -> dict[str, Any]:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import (
+        restore_revision,
+    )
+
+    safe = normalize_actor_id(actor_id)
+    _ensure_actor_store(safe)
+    try:
+        restored = restore_revision(
+            _personal_database_path(),
+            safe,
+            str(document_id),
+            int(source_revision),
+            int(expected_revision),
+            _now(),
+        )
+    except DocumentRevisionConflict as exc:
+        return {
+            "ok": False,
+            "error": "version_conflict",
+            "message": str(exc),
+            "current_revision": exc.current_revision,
+        }
+    if restored is None:
+        return {"ok": False, "error": "not_found", "message": "文档或历史版本不存在"}
+    document = _public_document(restored)
+    document["body"] = restored.get("body") or ""
+    return {"ok": True, "actor_id": safe, "document": document}
+
+
+def delete_document(actor_id: str, document_id: str, *, expected_revision: int) -> dict[str, Any]:
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import delete_document as delete_stored_document
+
+    actor = _ensure_actor_store(actor_id)
+    try:
+        deleted = delete_stored_document(_personal_database_path(), actor, document_id, expected_revision)
+    except DocumentRevisionConflict as exc:
+        return {
+            "ok": False,
+            "error": "version_conflict",
+            "message": str(exc),
+            "current_revision": exc.current_revision,
+        }
+    if not deleted:
+        return {"ok": False, "error": "not_found", "message": "文档不存在"}
+    return {"ok": True, "actor_id": actor, "document_id": document_id}
 
 
 def _new_id() -> str:
@@ -535,6 +676,95 @@ def _normalize_keywords(raw: Any) -> list[str]:
     return out
 
 
+def _normalize_tag(tag: str) -> str:
+    """Strip, collapse internal whitespace; keep human-readable form."""
+    return re.sub(r"\s+", " ", (tag or "").strip())[:40]
+
+
+def _tag_key(tag: str) -> str:
+    """Casefold key for exact tag equality (full-label match, not substring)."""
+    return _normalize_tag(tag).casefold()
+
+
+def _normalize_tags(raw: Any) -> list[str]:
+    """Visible topic tags: trim, drop empties/dupes; never from keyword bigrams."""
+    if raw is None:
+        return []
+    items: list[Any]
+    if isinstance(raw, str):
+        text = raw.strip()
+        if text.startswith("[") and text.endswith("]"):
+            try:
+                parsed = json.loads(text)
+            except json.JSONDecodeError:
+                parsed = None
+            if isinstance(parsed, list):
+                items = list(parsed)
+            else:
+                items = re.split(r"[,，、;；]+", text)
+        else:
+            items = re.split(r"[,，、;；]+", text)
+    elif isinstance(raw, (list, tuple)):
+        items = list(raw)
+    else:
+        items = [raw]
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        tag = _normalize_tag(str(item) if item is not None else "")
+        if not tag:
+            continue
+        key = _tag_key(tag)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(tag)
+        if len(out) >= MAX_TAGS:
+            break
+    return out
+
+
+def _document_has_tag(item: dict[str, Any], tag: str) -> bool:
+    want = _tag_key(tag)
+    if not want:
+        return False
+    for existing in item.get("tags") or []:
+        if _tag_key(str(existing)) == want:
+            return True
+    return False
+
+
+def _query_terms(query: str) -> list[str]:
+    """Search terms for ranking — keep Chinese runs whole (no bigram spray).
+
+    Splits on whitespace / punctuation. English tokens lowercased; Chinese
+    character runs of length ≥ 2 kept intact so multi-word Chinese queries do
+    not explode into unrelated bigram hits.
+    """
+    q = (query or "").strip()
+    if not q:
+        return []
+    parts = re.split(r"[\s,，、;；|｜/／]+", q)
+    terms: list[str] = []
+    for part in parts:
+        part = (part or "").strip()
+        if not part:
+            continue
+        for word in re.findall(r"[a-zA-Z0-9][a-zA-Z0-9\-_]{1,}", part.lower()):
+            if word in _STOPWORDS:
+                continue
+            if word not in terms:
+                terms.append(word)
+        for run in re.findall(r"[\u4e00-\u9fff]+", part):
+            if len(run) < 2 or run in _STOPWORDS:
+                continue
+            if run not in terms:
+                terms.append(run)
+    if not terms and len(q) >= 2:
+        terms.append(q)
+    return terms
+
+
 def draft_document_fields(
     body: str,
     *,
@@ -722,6 +952,7 @@ def revise_document(
     document_id: str,
     *,
     requirement: str = "",
+    expected_revision: int | None = None,
     generator: Optional[DocumentGenerator] = None,
 ) -> dict[str, Any]:
     """Re-draft title/summary (and internal keywords) from document body."""
@@ -742,14 +973,16 @@ def revise_document(
         }
 
     with _lock_for(safe):
-        items = _load_documents(safe)
-        target = None
-        for item in items:
-            if str(item.get("id")) == did:
-                target = item
-                break
+        target = _load_document(safe, did)
         if target is None:
             return {"ok": False, "error": "not_found", "message": "文档不存在"}
+        if expected_revision is not None and int(target.get("_revision") or 1) != expected_revision:
+            return {
+                "ok": False,
+                "error": "version_conflict",
+                "message": "文档已被其他操作更新，请刷新后比较版本",
+                "current_revision": int(target.get("_revision") or 1),
+            }
 
         body = str(target.get("body") or "").strip()
         title = str(target.get("title") or "")
@@ -794,7 +1027,15 @@ def revise_document(
         target["requirement"] = req
         target["updated_at"] = _now()
         target["draft"] = True
-        _save_documents(safe, items)
+        try:
+            _save_document(safe, target)
+        except DocumentRevisionConflict as exc:
+            return {
+                "ok": False,
+                "error": "version_conflict",
+                "message": str(exc),
+                "current_revision": exc.current_revision,
+            }
         pub = _public_document(target)
         return {
             "ok": True,
@@ -849,6 +1090,8 @@ def _find_keyword_overlap(
     best = None
     best_score = 0.0
     for item in documents:
+        if item.get("source_relative_path"):
+            continue
         existing = list(item.get("keywords") or [])
         if not should_merge_by_keywords(existing, keywords):
             continue
@@ -879,18 +1122,26 @@ def save_document(
     summary: str | None = None,
     body: str | None = None,
     keywords: Any = None,
+    tags: Any = None,
+    expected_revision: int | None = None,
 ) -> dict[str, Any]:
-    """Update editable fields on an existing document."""
+    """Update editable fields on an existing document.
+
+    Passing ``tags`` (including an empty list) replaces stored tags. Omitting
+    ``tags`` leaves them unchanged — so a user clear is not auto-refilled.
+    """
     safe = normalize_actor_id(actor_id)
     with _lock_for(safe):
-        items = _load_documents(safe)
-        target = None
-        for item in items:
-            if str(item.get("id")) == str(document_id):
-                target = item
-                break
+        target = _load_document(safe, document_id)
         if target is None:
             return {"ok": False, "error": "not_found", "message": "文档不存在"}
+        if expected_revision is not None and int(target.get("_revision") or 1) != expected_revision:
+            return {
+                "ok": False,
+                "error": "version_conflict",
+                "message": "文档已被其他操作更新，请刷新后比较版本",
+                "current_revision": int(target.get("_revision") or 1),
+            }
         if title is not None:
             target["title"] = str(title).strip()[:120] or target.get("title") or "未命名文档"
         if summary is not None:
@@ -903,9 +1154,19 @@ def save_document(
             target["char_count"] = len(body_s)
         if keywords is not None:
             target["keywords"] = _normalize_keywords(keywords)
+        if tags is not None:
+            target["tags"] = _normalize_tags(tags)
         target["updated_at"] = _now()
         target["draft"] = False
-        _save_documents(safe, items)
+        try:
+            _save_document(safe, target)
+        except DocumentRevisionConflict as exc:
+            return {
+                "ok": False,
+                "error": "version_conflict",
+                "message": str(exc),
+                "current_revision": exc.current_revision,
+            }
         pub = _public_document(target)
         return {"ok": True, "actor_id": safe, "document": pub, "bookmark": pub}
 
@@ -921,14 +1182,21 @@ def ingest_document(
     requirement: str = "",
     title_hint: str = "",
     filename: str = "",
+    source_relative_path: str | None = None,
     content_base64: str = "",
     content_type: str = "",
     kind: str = "",
+    tags: Any = None,
     fetcher: Optional[Fetcher] = None,
     generator: Optional[DocumentGenerator] = None,
     resolve: bool = True,
 ) -> dict[str, Any]:
-    """Create or merge one document from URL, paste, PDF, or local file."""
+    """Create or merge one document from URL, paste, PDF, or local file.
+
+    ``tags`` is optional and only applied when the caller explicitly passes
+    them (Agent / API). Sync local-file upload should omit tags — no implicit
+    model call here.
+    """
     safe = normalize_actor_id(actor_id)
     url = (url or "").strip()
     text = (text or "").strip()
@@ -936,6 +1204,20 @@ def ingest_document(
     title_hint = (title_hint or "").strip()
     filename = (filename or "").strip()
     kind_hint = (kind or "").strip().lower()
+    tags_explicit = tags is not None
+    tags_norm = _normalize_tags(tags) if tags_explicit else []
+
+    if source_relative_path is not None:
+        parts = source_relative_path.split("/")
+        if (
+            not content_base64 or url or text
+            or len(parts) < 2 or parts[-1] != filename
+            or re.search(r"[:\\\x00-\x1f\x7f]", source_relative_path)
+            or any(part in {"", ".", ".."} for part in parts)
+        ):
+            return {"ok": False, "error": "invalid_upload", "message": "需要有效的文件夹相对路径和文件内容"}
+        if Path(filename).suffix.lower() not in FOLDER_UPLOAD_SUFFIXES:
+            return {"ok": False, "error": "invalid_upload", "message": "不支持该文件类型"}
 
     if content_base64 or (filename and not text and not url):
         decoded = decode_upload_payload(
@@ -1033,14 +1315,14 @@ def ingest_document(
     else:
         kind = "text"
 
-    now = _now()
     merged = False
     merge_reason = ""
 
-    with _lock_for(safe):
-        items = _load_documents(safe)
+    def build_document(items: list[dict[str, Any]]) -> dict[str, Any]:
+        nonlocal merged, merge_reason
+        now = _now()
         existing = _find_by_url(items, url) if url else None
-        if existing is None and not url:
+        if existing is None and not url and source_relative_path is None:
             existing = _find_keyword_overlap(items, keywords)
 
         if existing is not None:
@@ -1062,6 +1344,11 @@ def ingest_document(
                 existing["filename"] = filename
             if requirement:
                 existing["requirement"] = requirement
+            if tags_explicit:
+                # Explicit tags (incl. empty) replace; never auto-refill from keywords.
+                existing["tags"] = tags_norm
+            else:
+                existing["tags"] = _normalize_tags(existing.get("tags"))
             existing["kind"] = kind
             existing["draft"] = bool(fields.get("draft", True))
             existing["updated_at"] = now
@@ -1074,6 +1361,7 @@ def ingest_document(
                 "title": title,
                 "summary": summary,
                 "keywords": keywords,
+                "tags": tags_norm if tags_explicit else [],
                 "url": url,
                 "filename": filename,
                 "body": text,
@@ -1085,9 +1373,17 @@ def ingest_document(
                 "char_count": len(text),
                 "merged_from": "",
             }
-            items.append(record)
+            if source_relative_path is not None:
+                record["source_relative_path"] = source_relative_path
+        return record
 
-        _save_documents(safe, items)
+    from react_agent.apps.docs_troubleshoot.personal_sqlite_store import save_ingest
+
+    _ensure_actor_store(safe)
+    record = save_ingest(
+        _personal_database_path(), safe, build_document,
+        allow_merge=source_relative_path is None,
+    )
 
     pub = _public_document(record)
     msg = "已合并到已有文档" if merged else "已加入文档"
@@ -1114,21 +1410,21 @@ def save_generated_document(
     summary: str = "",
     source_url: str = "",
     requirement: str = "",
+    tags: Any = None,
 ) -> dict[str, Any]:
     """Persist an Agent-generated draft into the personal library (not a local path)."""
     title_s = (title or "").strip() or "Agent 生成文档"
     body_s = (body or "").strip()
     if not body_s:
         return {"ok": False, "error": "empty_body", "message": "生成文稿正文为空，无法保存"}
-    return ingest_document(
-        actor_id,
-        text=body_s,
-        url=(source_url or "").strip(),
-        requirement=requirement,
-        title_hint=title_s,
-        kind="agent",
-        resolve=False,
-        generator=lambda text, **kw: {
+    kwargs: dict[str, Any] = {
+        "text": body_s,
+        "url": (source_url or "").strip(),
+        "requirement": requirement,
+        "title_hint": title_s,
+        "kind": "agent",
+        "resolve": False,
+        "generator": lambda text, **kw: {
             "title": title_s[:120],
             "summary": (summary or "").strip()
             or draft_document_fields(text, title_hint=title_s, requirement=requirement)[
@@ -1139,7 +1435,10 @@ def save_generated_document(
             )["keywords"],
             "draft": False,
         },
-    )
+    }
+    if tags is not None:
+        kwargs["tags"] = tags
+    return ingest_document(actor_id, **kwargs)
 
 
 def ingest_text(
@@ -1186,57 +1485,103 @@ def ingest_url(
     )
 
 
+def _field_has_term(field: str, term: str) -> bool:
+    if not field or not term:
+        return False
+    if term.casefold() in field.casefold():
+        return True
+    return term in field
+
+
 def _score_document(query: str, item: dict[str, Any]) -> float:
+    """Rank one document for a keyword query (tags + keywords included)."""
     q = (query or "").strip()
     if not q:
         return 0.0
-    ql = q.lower()
-    tokens = _tokenize(q)
+    terms = _query_terms(q)
+    if not terms:
+        return 0.0
     score = 0.0
     url = str(item.get("url") or "")
-    filename = str(item.get("filename") or "")
+    filename = str(item.get("source_relative_path") or item.get("filename") or "")
     title = str(item.get("title") or "")
     summary = str(item.get("summary") or "")
-    keywords = [str(k) for k in (item.get("keywords") or [])]
-    if url and (url in q or q in url or url.lower() in ql):
-        score += 8.0
-    if filename and (filename.lower() in ql or any(t in filename.lower() for t in tokens)):
-        score += 3.0
-    for kw in keywords:
-        kl = kw.lower()
-        if kl and (kl in ql or any(t == kl or t in kl or kl in t for t in tokens)):
-            score += 3.0
-        if kw in q:
-            score += 1.5
-    for tok in tokens:
-        if tok in title.lower() or tok in title:
-            score += 2.0
-        if tok in summary.lower() or tok in summary:
-            score += 1.5
     body = str(item.get("body") or "")
-    if body:
-        for tok in tokens[:20]:
-            if tok in body.lower() or tok in body:
-                score += 0.25
+    keywords = [str(k) for k in (item.get("keywords") or [])]
+    tags = [str(t) for t in (item.get("tags") or [])]
+
+    # Full-query phrase bonus (avoids relying only on sliced tokens).
+    if len(q) >= 2:
+        if _field_has_term(title, q):
+            score += 6.0
+        if _field_has_term(summary, q):
+            score += 4.0
+        if _field_has_term(body, q):
+            score += 2.0
+        if url and _field_has_term(url, q):
+            score += 5.0
+        if filename and _field_has_term(filename, q):
+            score += 3.0
+        for tag in tags:
+            if _tag_key(tag) == _tag_key(q) or _field_has_term(tag, q):
+                score += 5.0
+                break
+
+    for term in terms:
+        if _field_has_term(title, term):
+            score += 2.5
+        if _field_has_term(summary, term):
+            score += 1.8
+        if url and _field_has_term(url, term):
+            score += 2.0
+        if filename and _field_has_term(filename, term):
+            score += 1.5
+        for tag in tags:
+            if _tag_key(tag) == _tag_key(term):
+                score += 4.0
+            elif _field_has_term(tag, term):
+                score += 2.0
+        for kw in keywords:
+            if not kw:
+                continue
+            if _tag_key(kw) == _tag_key(term) or _field_has_term(kw, term):
+                score += 2.5
+        if body and _field_has_term(body, term):
+            score += 0.8
     return score
 
 
 _score_bookmark = _score_document
 
 
-def search_personal(
+def search_documents(
     actor_id: str,
-    query: str,
+    query: str = "",
     *,
+    tag: str = "",
     top_k: int = 3,
 ) -> dict[str, Any]:
-    """Search documents by body, summary, title, URL, filename, and keywords."""
+    """Unified personal-library retrieval for the page and the Agent.
+
+    - Scope is always the current actor's documents.
+    - ``tag``: exact match on a normalized full tag label (not substring).
+    - ``query``: ranked over title, summary, body, url/filename, tags, and
+      internal keywords. Chinese multi-word queries use whole runs, not only
+      bigram spray.
+    - Empty ``query`` and empty ``tag`` → all documents (newest first).
+    - Keyword + tag combine: tag filters first, then keyword ranks survivors.
+    """
     safe = normalize_actor_id(actor_id)
+    q = (query or "").strip()
+    tag_filter = _normalize_tag(tag)
     items = _load_documents(safe)
     process: list[dict[str, str]] = [
         {
             "step": "personal_kb",
-            "detail": f"actor={safe} documents={len(items)}",
+            "detail": (
+                f"actor={safe} documents={len(items)} "
+                f"query={q!r} tag={tag_filter!r}"
+            ),
         }
     ]
     if not items:
@@ -1250,46 +1595,67 @@ def search_personal(
             "ok": False,
             "message": "personal_kb_empty",
             "results": [],
+            "documents": [],
+            "query": q,
+            "tag": tag_filter,
             "docs_sources": ["personal"],
             "retrieval_process": process,
             "hint": "个人库中没有足够依据。请先加入链接、PDF、本地文档或粘贴正文后再提问。",
         }
 
-    scored: list[tuple[float, dict[str, Any]]] = []
-    for item in items:
-        sc = _score_document(query, item)
-        if sc > 0:
-            scored.append((sc, item))
-    scored.sort(key=lambda x: x[0], reverse=True)
+    pool = items
+    if tag_filter:
+        pool = [item for item in items if _document_has_tag(item, tag_filter)]
+        process.append(
+            {
+                "step": "tag_filter",
+                "detail": f"tag={tag_filter!r} kept={len(pool)}",
+            }
+        )
+
+    ranked: list[tuple[float, dict[str, Any]]] = []
+    if q:
+        for item in pool:
+            sc = _score_document(q, item)
+            if sc > 0:
+                ranked.append((sc, item))
+        ranked.sort(key=lambda x: x[0], reverse=True)
+    else:
+        # No keyword: keep pool order as newest-first (storage is append-oldest).
+        ranked = [(0.0, item) for item in reversed(pool)]
+
     process.append(
         {
             "step": "document_search",
             "detail": (
-                f"title/summary/body/url/filename hits={len(scored)} "
+                f"title/summary/body/url/filename/tags/keywords hits={len(ranked)} "
                 f"(top_k={top_k})"
             ),
         }
     )
-    # Keep legacy step name so older offline assertions still see personal search.
     process.append(
         {
             "step": "bookmark_search",
-            "detail": f"alias_of=document_search hits={len(scored)}",
+            "detail": f"alias_of=document_search hits={len(ranked)}",
         }
     )
 
+    cap = max(int(top_k or 1), 1)
+    chosen = ranked[:cap]
     results: list[dict[str, Any]] = []
-    for sc, item in scored[: max(top_k, 1)]:
+    documents: list[dict[str, Any]] = []
+    for sc, item in chosen:
         url = str(item.get("url") or "")
         filename = str(item.get("filename") or "")
         title = str(item.get("title") or "")
         summary = str(item.get("summary") or "")
         keywords = list(item.get("keywords") or [])
+        tags = list(item.get("tags") or [])
         body = str(item.get("body") or "")
         content = summary
         if body and body not in content:
             content = f"{summary}\n\n{body[:600]}" if summary else body[:800]
-        cite_source = url or filename or f"document_{item.get('id') or 'x'}.md"
+        cite_source = url or item.get("source_relative_path") or filename or f"document_{item.get('id') or 'x'}.md"
         results.append(
             {
                 "source": cite_source,
@@ -1299,17 +1665,22 @@ def search_personal(
                 "score": sc,
                 "content": content[:1200],
                 "keywords": keywords,
+                "tags": tags,
                 "document_id": item.get("id"),
                 "bookmark_id": item.get("id"),
                 "docs_source": "personal",
             }
         )
+        documents.append(_public_document(item))
 
     if not results:
         return {
             "ok": False,
-            "message": "no_hits",
+            "message": "no_hits" if items else "personal_kb_empty",
             "results": [],
+            "documents": [],
+            "query": q,
+            "tag": tag_filter,
             "docs_sources": ["personal"],
             "retrieval_process": process,
             "hint": "个人库中没有足够依据。可换个问法，或先加入相关资料。",
@@ -1318,9 +1689,23 @@ def search_personal(
     return {
         "ok": True,
         "results": results,
+        "documents": documents,
+        "query": q,
+        "tag": tag_filter,
         "docs_sources": ["personal"],
         "retrieval_process": process,
     }
+
+
+def search_personal(
+    actor_id: str,
+    query: str,
+    *,
+    top_k: int = 3,
+    tag: str = "",
+) -> dict[str, Any]:
+    """Backward-compatible alias for ``search_documents``."""
+    return search_documents(actor_id, query, tag=tag, top_k=top_k)
 
 
 def _content_fingerprint(text: str) -> str:

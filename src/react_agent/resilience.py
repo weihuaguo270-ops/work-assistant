@@ -3,6 +3,7 @@
 提供重试、熔断、错误分类、降级策略（Core 路径实现）。
 """
 from __future__ import annotations
+import contextvars
 import json
 import threading
 import time
@@ -493,11 +494,12 @@ def _call_with_timeout(func, arg, timeout):
 
     state = {"result": None, "error": None, "finished": False, "counted": False}
     done = threading.Event()
+    context = contextvars.copy_context()
 
     def runner():
         global _detached_calls
         try:
-            state["result"] = func(arg)
+            state["result"] = context.run(func, arg)
         except Exception as exc:  # noqa: BLE001 — 原样交给调用方分类处理
             state["error"] = exc
         finally:

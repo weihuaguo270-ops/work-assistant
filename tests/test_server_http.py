@@ -36,8 +36,11 @@ def test_health_and_chat_offline():
         assert "个人知识库" in html
         assert 'id="view-identity"' in html
         assert 'id="view-workspace"' in html
-        assert 'id="docs-panel"' in html and 'id="detail-panel"' in html
-        assert 'id="chat-panel"' in html
+        assert 'class="workspace-main" data-tab="docs"' in html
+        assert 'id="docs-list"' in html
+        assert 'id="detail-body"' in html
+        assert 'id="chat-session-list"' in html
+        assert 'id="chat-thread"' in html
         assert "加入本地文件" in html
         assert "/v1/docs/personal/chat" in html
         assert "REACT_AGENT_SERVER_LLM" not in html

@@ -16,18 +16,6 @@ FIXTURE_HTML = (
 )
 
 
-@pytest.fixture()
-def personal_tmp(tmp_path, monkeypatch):
-    monkeypatch.setenv("REACT_AGENT_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("REACT_AGENT_RAG_MODE", "keyword")
-    monkeypatch.setenv("REACT_AGENT_DISABLE_MCP", "1")
-    from react_agent.apps.docs_troubleshoot.personal_kb import clear_actor_cache
-
-    clear_actor_cache()
-    yield tmp_path
-    clear_actor_cache()
-
-
 def _fixture_fetcher(url: str):
     return True, url, FIXTURE_HTML.read_bytes()
 
@@ -104,8 +92,313 @@ def test_personal_agent_chat_offline_without_model(personal_tmp, monkeypatch):
         assert "REACT_AGENT_SERVER_LLM" not in (body.get("reply") or "")
         assert "已记住整理要求" not in (body.get("reply") or "")
         assert "你是谁" not in (body.get("requirement") or "")
+        assert body.get("library_changed") is False
+        assert body.get("document_change") is None
     finally:
         httpd.shutdown()
+
+
+def test_normalize_chat_history_truncates():
+    from react_agent.react_loop import normalize_chat_history
+
+    assert normalize_chat_history(None) == []
+    assert normalize_chat_history("nope") == []
+    raw = [
+        {"role": "system", "content": "ignore"},
+        {"role": "user", "content": "u1"},
+        {"role": "assistant", "content": "a1"},
+        {"role": "user", "content": "u2"},
+        {"role": "assistant", "content": "a2"},
+        {"role": "tool", "content": "skip"},
+        {"role": "user", "content": ""},
+    ]
+    out = normalize_chat_history(raw, max_messages=3)
+    assert out == [
+        {"role": "assistant", "content": "a1"},
+        {"role": "user", "content": "u2"},
+        {"role": "assistant", "content": "a2"},
+    ]
+    long = [{"role": "user", "content": "x" * 100} for _ in range(5)]
+    clipped = normalize_chat_history(long, max_messages=10, max_chars=250)
+    assert clipped
+    assert sum(len(m["content"]) for m in clipped) <= 250
+
+
+def test_personal_agent_chat_passes_history_to_react_loop(personal_tmp, monkeypatch):
+    from http.server import ThreadingHTTPServer
+    import threading
+    import time
+    import urllib.request
+
+    monkeypatch.setenv("REACT_AGENT_SERVER_LLM", "1")
+    captured: dict = {}
+
+    def fake_react_loop(user_query, max_steps=None, tool_defs=None, history=None):
+        captured["user_query"] = user_query
+        captured["history"] = list(history or [])
+        captured["tool_defs"] = tool_defs
+        return "已根据上一轮草稿回复"
+
+    monkeypatch.setattr(
+        "react_agent.llm.is_llm_configured", lambda: True
+    )
+    monkeypatch.setattr(
+        "react_agent.llm.list_selectable_models",
+        lambda: [
+            {
+                "provider": "deepseek",
+                "model": "deepseek-flash",
+                "display_name": "DeepSeek-V4.1-Flash",
+                "thinking_control": "levels",
+                "thinking_modes": ["disabled", "low", "high", "max"],
+                "thinking_options": [
+                    {
+                        "id": "disabled",
+                        "label": "关",
+                        "request": {
+                            "thinking": {"type": "disabled"},
+                            "reasoning_effort": "none",
+                        },
+                    },
+                    {
+                        "id": "low",
+                        "label": "低",
+                        "request": {
+                            "thinking": {"type": "enabled"},
+                            "reasoning_effort": "low",
+                        },
+                    },
+                    {
+                        "id": "high",
+                        "label": "高",
+                        "request": {
+                            "thinking": {"type": "enabled"},
+                            "reasoning_effort": "high",
+                        },
+                    },
+                    {
+                        "id": "max",
+                        "label": "最大",
+                        "request": {
+                            "thinking": {"type": "enabled"},
+                            "reasoning_effort": "max",
+                        },
+                    },
+                ],
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        "react_agent.react_loop.react_loop", fake_react_loop
+    )
+    # Handler imports react_loop locally; also patch the module attribute used after import.
+    import react_agent.react_loop as rl
+
+    monkeypatch.setattr(rl, "react_loop", fake_react_loop)
+    monkeypatch.setattr(rl, "get_last_trajectory_steps", lambda: [])
+
+    from react_agent.server.app import AgentHandler
+    from react_agent.tools import enable_app_tools
+
+    enable_app_tools()
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), AgentHandler)
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    time.sleep(0.1)
+    try:
+        payload = {
+            "message": "保存到个人库",
+            "history": [
+                {"role": "user", "content": "生成一篇安装步骤草稿"},
+                {
+                    "role": "assistant",
+                    "content": "草稿：1. 安装依赖 2. migrate 3. 启动",
+                },
+            ],
+        }
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/v1/docs/personal/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "X-Actor-Id": "hist-user"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        assert body.get("ok") is True
+        assert body.get("needs_llm") is False
+        assert captured.get("user_query") == "保存到个人库"
+        hist = captured.get("history") or []
+        assert len(hist) == 2
+        assert hist[0]["role"] == "user"
+        assert "安装步骤草稿" in hist[0]["content"]
+        assert hist[1]["role"] == "assistant"
+        assert "migrate" in hist[1]["content"]
+        assert all(m["content"] != "保存到个人库" for m in hist)
+        assert body.get("library_changed") is False
+        assert body.get("document_change") is None
+        assert body.get("citations") == []
+    finally:
+        httpd.shutdown()
+
+
+def test_personal_agent_chat_returns_structured_library_change(
+    personal_tmp, monkeypatch
+):
+    from http.server import ThreadingHTTPServer
+    import threading
+    import time
+    import urllib.request
+
+    from react_agent.apps.docs_troubleshoot.personal_agent import (
+        personal_save_generated_document,
+    )
+
+    monkeypatch.setenv("REACT_AGENT_SERVER_LLM", "1")
+    monkeypatch.setattr("react_agent.llm.is_llm_configured", lambda: True)
+    monkeypatch.setattr(
+        "react_agent.llm.list_selectable_models",
+        lambda: [
+            {
+                "provider": "deepseek",
+                "model": "deepseek-flash",
+                "display_name": "DeepSeek-V4.1-Flash",
+                "thinking_control": "levels",
+                "thinking_modes": ["disabled", "low", "high", "max"],
+                "thinking_options": [
+                    {
+                        "id": "disabled",
+                        "label": "关",
+                        "request": {
+                            "thinking": {"type": "disabled"},
+                            "reasoning_effort": "none",
+                        },
+                    },
+                    {
+                        "id": "low",
+                        "label": "低",
+                        "request": {
+                            "thinking": {"type": "enabled"},
+                            "reasoning_effort": "low",
+                        },
+                    },
+                    {
+                        "id": "high",
+                        "label": "高",
+                        "request": {
+                            "thinking": {"type": "enabled"},
+                            "reasoning_effort": "high",
+                        },
+                    },
+                    {
+                        "id": "max",
+                        "label": "最大",
+                        "request": {
+                            "thinking": {"type": "enabled"},
+                            "reasoning_effort": "max",
+                        },
+                    },
+                ],
+            }
+        ],
+    )
+
+    def fake_react_loop(user_query, max_steps=None, tool_defs=None, history=None):
+        _ = user_query, max_steps, tool_defs, history
+        # Simulate the tool writing into the library during the turn.
+        out = json.loads(
+            personal_save_generated_document(
+                title="会话草稿入库",
+                body="这是多轮对话后确认保存的正文，足够长以便入库。",
+                summary="会话保存摘要",
+            )
+        )
+        assert out["ok"] is True
+        return "已保存到个人库"
+
+    import react_agent.react_loop as rl
+
+    monkeypatch.setattr(rl, "react_loop", fake_react_loop)
+    monkeypatch.setattr(rl, "get_last_trajectory_steps", lambda: [])
+
+    from react_agent.server.app import AgentHandler
+    from react_agent.tools import enable_app_tools
+
+    enable_app_tools()
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), AgentHandler)
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    time.sleep(0.1)
+    try:
+        # Ensure actor binding inside the fake loop matches the request actor.
+        # The handler sets actor before calling react_loop; our fake uses tools
+        # that require current actor — handler already sets it.
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/v1/docs/personal/chat",
+            data=json.dumps({
+                "message": "保存到个人库",
+                "library_write": {"operation": "save_draft"},
+            }).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "X-Actor-Id": "struct-user",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        assert body.get("ok") is True
+        assert body.get("library_changed") is True
+        change = body.get("document_change") or {}
+        assert change.get("document_id")
+        assert change.get("title") == "会话草稿入库"
+        assert change.get("action") in ("created", "merged")
+        assert change.get("ok") is True
+        assert isinstance(body.get("document_changes"), list)
+        assert body.get("document_changes")
+        # Structured field must not depend only on answer wording.
+        assert "document_id" in change
+    finally:
+        httpd.shutdown()
+
+
+def test_personal_tools_note_library_change_on_update(personal_tmp):
+    from react_agent.apps.docs_troubleshoot.personal_agent import (
+        begin_library_change_tracking,
+        personal_update_document,
+        personal_upsert_document,
+        reset_library_change_tracking,
+        summarize_library_changes,
+    )
+    from react_agent.apps.docs_troubleshoot.personal_kb import (
+        reset_actor_id,
+        set_actor_id,
+    )
+
+    token = set_actor_id("note-user")
+    track = begin_library_change_tracking()
+    try:
+        created = json.loads(
+            personal_upsert_document(
+                text="改写跟踪正文：安装依赖后执行 migrate，再启动服务。",
+                requirement="重点摘步骤",
+            )
+        )
+        assert created["ok"] is True
+        doc_id = created["document"]["id"]
+        updated = json.loads(
+            personal_update_document(
+                document_id=doc_id,
+                body="改写后正文：安装 → migrate → 启动（已缩短）。",
+            )
+        )
+        assert updated["ok"] is True
+        summary = summarize_library_changes()
+        assert summary["library_changed"] is True
+        assert summary["document_change"]["document_id"] == doc_id
+        assert summary["document_change"]["action"] == "updated"
+    finally:
+        reset_library_change_tracking(track)
+        reset_actor_id(token)
 
 
 def test_parse_ingest_message_splits_url_text_requirement():

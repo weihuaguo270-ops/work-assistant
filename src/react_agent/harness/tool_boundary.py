@@ -1,6 +1,7 @@
 """统一执行 required 模式下的本地工具安全边界。"""
 from __future__ import annotations
 
+import contextvars
 import json
 from collections.abc import Callable, Mapping, MutableMapping
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
@@ -145,7 +146,8 @@ def invoke_with_timeout(
     if timeout_seconds <= 0:
         raise ValueError("timeout_seconds must be positive")
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="harness-tool")
-    future = executor.submit(operation)
+    context = contextvars.copy_context()
+    future = executor.submit(context.run, operation)
     try:
         return future.result(timeout=timeout_seconds)
     except FutureTimeoutError as exc:
@@ -278,6 +280,17 @@ class ToolBoundary:
             getattr(SANDBOX, "strategy", "off") != "off"
             and SANDBOX.should_sandbox(call.name)
         ))
+        if (
+            use_sandbox and not required_sandbox and not getattr(SANDBOX, "secure", False)
+            and SANDBOX.strategy == "auto" and self.source == "react"
+        ):
+            from react_agent.tools import active_tools_app, get_registry
+
+            if active_tools_app() in ("personal_kb", "personal"):
+                # Only built-in personal tools use the request's actor and SQLite
+                # state. Explicit sandbox strategies keep their normal behavior.
+                use_sandbox = get_registry("personal_kb").get(call.name) is not fn
+
         def operation() -> Any:
             if use_sandbox:
                 result = SANDBOX.run(

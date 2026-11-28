@@ -21,7 +21,7 @@ import json
 import re
 import time
 from contextvars import ContextVar
-from typing import Optional
+from typing import NamedTuple, Optional
 from urllib import request as req
 from urllib.error import URLError
 from urllib.parse import urlparse, quote
@@ -62,20 +62,26 @@ def _stream_event(event: str, data=None):
         return
 
 
-# 流式答案的上下文：当前步与总步数（供 answer_delta/answer 事件携带）
-_stream_ctx: dict = {"step": 0, "max_steps": 0}
-_answer_emitted = False
+class _StreamState(NamedTuple):
+    step: int = 0
+    max_steps: int = 0
+    answer_emitted: bool = False
+
+
+_stream_state: ContextVar[_StreamState] = ContextVar(
+    "react_agent_stream_state", default=_StreamState()
+)
 
 
 def _stream_answer(answer: str) -> None:
     """发出完整答案事件（幂等，避免同一轮重复推送）。"""
-    global _answer_emitted
-    if _answer_emitted or not (answer or "").strip():
+    state = _stream_state.get()
+    if state.answer_emitted or not (answer or "").strip():
         return
-    _answer_emitted = True
+    _stream_state.set(state._replace(answer_emitted=True))
     _stream_event("answer", {
-        "step": _stream_ctx.get("step", 0),
-        "max_steps": _stream_ctx.get("max_steps", 0),
+        "step": state.step,
+        "max_steps": state.max_steps,
         "answer": answer.strip(),
     })
 
@@ -92,9 +98,10 @@ def _answer_delta(piece: str) -> None:
     if is_cancelled():
         raise _LLMCancelled("client disconnected")
     if piece:
+        state = _stream_state.get()
         emit_event("answer_delta", {
-            "step": _stream_ctx.get("step", 0),
-            "max_steps": _stream_ctx.get("max_steps", 0),
+            "step": state.step,
+            "max_steps": state.max_steps,
             "delta": piece,
         })
 
@@ -144,6 +151,16 @@ MEMORY = Memory()
 _rag_loaded = False
 
 
+def _is_personal_kb_scope() -> bool:
+    """True when the current request tool scope is the personal knowledge base."""
+    try:
+        from react_agent.tools import active_tools_app
+
+        return (active_tools_app() or "").strip().lower() in ("personal_kb", "personal")
+    except Exception:
+        return False
+
+
 def _ensure_rag_loaded():
     """首次需要时加载 RAG 知识库（避免 Core import / --help 拉起重依赖）。"""
     global _rag_loaded
@@ -175,10 +192,26 @@ def _ensure_rag_loaded():
 #   4. 代码中手动创建：llm = LLM(provider="openai")
 # 注意：不要提交 API Key 到 Git！
 _current_llm = LLM_DEFAULT
+# Request-scoped override (personal KB session model/thinking). Other apps
+# leave this unset and keep using get_default_llm().
+_llm_override: ContextVar = ContextVar("react_llm_override", default=None)
+
+
+def set_request_llm(llm):
+    """Bind a session LLM for the current request context; returns a reset token."""
+    return _llm_override.set(llm)
+
+
+def reset_request_llm(token) -> None:
+    """Restore the previous request LLM binding."""
+    _llm_override.reset(token)
 
 
 def _active_llm():
-    """运行时解析 LLM，避免模块导入时尚未读到环境变量。"""
+    """运行时解析 LLM；请求级覆盖优先，否则懒加载默认实例。"""
+    override = _llm_override.get()
+    if override is not None:
+        return override
     global _current_llm
     _current_llm = get_default_llm()
     return _current_llm
@@ -194,17 +227,58 @@ def _active_llm():
 # ============================================================
 # 第三步：调用 LLM
 # ============================================================
-def call_llm(messages, max_retries=None, tool_defs=None,
-             temperature=None, max_tokens=None, on_delta=None):
-    """调用 LLM，返回消息对象。使用 _current_llm（可通过 LLM_PROVIDER 切换）"""
+def _call_llm_raw(messages, max_retries=None, tool_defs=None,
+                  temperature=None, max_tokens=None, on_delta=None):
+    """Direct LLM call without pre-request budget prepare (for compress helpers)."""
     return _active_llm().chat(
         messages,
-        tool_defs=tool_defs if tool_defs is not None else get_tool_definitions(),
+        tool_defs=tool_defs if tool_defs is not None else [],
         temperature=temperature,
         max_tokens=max_tokens,
         max_retries=max_retries,
         on_delta=on_delta,
     )
+
+
+def call_llm(messages, max_retries=None, tool_defs=None,
+             temperature=None, max_tokens=None, on_delta=None,
+             *, purpose: str = "main", prepare: bool = True):
+    """调用 LLM，返回消息对象。使用 _current_llm（可通过 LLM_PROVIDER 切换）
+
+    Main agent calls (``purpose="main"``) run ``CONTEXT.prepare_for_request``
+    first so every outbound request is budget-checked. Compress helpers set
+    ``purpose="context_compress"`` and ``prepare=False`` to avoid recursion.
+    """
+    from react_agent.context import CONTEXT
+    from react_agent.llm import (
+        note_context_prepare,
+        reset_llm_call_purpose,
+        set_llm_call_purpose,
+    )
+
+    defs = tool_defs if tool_defs is not None else get_tool_definitions()
+    working = messages
+    if prepare and (purpose or "main") == "main":
+        working, stats = CONTEXT.prepare_for_request(
+            list(messages),
+            tool_defs=defs,
+            llm_call=_context_llm_wrapper,
+            raise_on_overflow=True,
+        )
+        note_context_prepare(stats)
+
+    purpose_token = set_llm_call_purpose(purpose or "main")
+    try:
+        return _call_llm_raw(
+            working,
+            max_retries=max_retries,
+            tool_defs=defs,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            on_delta=on_delta,
+        )
+    finally:
+        reset_llm_call_purpose(purpose_token)
 
 
 def _llm_stream_enabled() -> bool:
@@ -221,7 +295,12 @@ def _llm_stream_enabled() -> bool:
 def _tot_llm_wrapper(prompt: str) -> str:
     """把 ToT 的 (prompt → reply) 签名适配成 react_loop 的 call_llm"""
     messages = [{"role": "user", "content": prompt}]
-    result = call_llm(messages, tool_defs=[])
+    result = call_llm(
+        messages,
+        tool_defs=[],
+        purpose="tot",
+        prepare=False,
+    )
     return result.get("content", "")
 
 
@@ -229,10 +308,24 @@ set_tot_llm_call(_tot_llm_wrapper)
 
 
 def _context_llm_wrapper(prompt: str) -> str:
-    """Context summarize/auto 策略需要的 (prompt → text) 适配器。"""
-    messages = [{"role": "user", "content": prompt}]
-    result = call_llm(messages, tool_defs=[])
-    return result.get("content", "") or ""
+    """Context summarize/auto 策略需要的 (prompt → text) 适配器。
+
+    Uses a raw call with ``context_compress`` purpose so helper tokens do not
+    overwrite the last main-prompt occupancy, and so prepare cannot recurse.
+    """
+    from react_agent.llm import reset_llm_call_purpose, set_llm_call_purpose
+
+    # Hard cap the summarize prompt to avoid unbounded helper cost.
+    text = prompt or ""
+    if len(text) > 24_000:
+        text = text[:24_000] + "\n…(摘要输入已截断)"
+    messages = [{"role": "user", "content": text}]
+    token = set_llm_call_purpose("context_compress")
+    try:
+        result = _call_llm_raw(messages, tool_defs=[])
+    finally:
+        reset_llm_call_purpose(token)
+    return (result.get("content", "") or "") if isinstance(result, dict) else ""
 
 
 # ============================================================
@@ -343,8 +436,9 @@ def _execute_tool_call_raw(tool_call):
                 tool_error_from_exception(exc, source="react", tool_name=func_name),
                 ensure_ascii=False,
             )
-    # 不在本地注册表 → 尝试遍历所有 MCP Client
-    for _mcp_client in MCP_CLIENTS:
+    # 个人库只使用其应用注册表，包括受控的联网工具。
+    mcp_clients = () if _is_personal_kb_scope() else MCP_CLIENTS
+    for _mcp_client in mcp_clients:
         if func_name in [t["name"] for t in _mcp_client.tools]:
             blocked = permission_block_message(
                 "mcp_call_tool",
@@ -461,15 +555,30 @@ def _extract_final_answer(text: str) -> Optional[str]:
 def _force_finalize(messages: list, *, reason: str) -> str:
     """无工具强制总结：用于步数用尽或最后一步仍只有 tool_calls 的场景。"""
     print(f"\n(强制总结: {reason})")
-    messages.append({
-        "role": "user",
-        "content": (
+    if _is_personal_kb_scope():
+        finalize_hint = (
+            "你已不能再调用工具。"
+            "请仅基于已有对话与工具结果直接用自然语言给出最终答复，"
+            "不要调用工具，不要套用分步推理或固定收尾标记。"
+        )
+    else:
+        finalize_hint = (
             "你已不能再调用工具（步数上限或收尾步）。"
             "请仅基于已有 OBSERVATION / 对话内容给出最终答案。"
             "必须用 FINAL ANSWER: 开头作答，不要调用任何工具。"
-        ),
+        )
+    messages.append({
+        "role": "user",
+        "content": finalize_hint,
     })
-    msg = call_llm(messages, tool_defs=[])
+    # Stream the forced summary too — otherwise the UI waits for a single paste.
+    msg = call_llm(
+        messages,
+        tool_defs=[],
+        on_delta=_answer_delta if _llm_stream_enabled() else None,
+    )
+    if _is_personal_kb_scope() and msg.get("provider_error"):
+        raise RuntimeError("模型请求失败，请稍后重试。")
     content = (msg.get("content") or "").strip()
     if content:
         print(f"[强制总结LLM] {content[:200]}")
@@ -491,8 +600,109 @@ def _force_finalize(messages: list, *, reason: str) -> str:
 # ============================================================
 # 第五步：ReAct Loop 主循环（核心！）
 # ============================================================
-def react_loop(user_query, max_steps=None, tool_defs=None):
-    _ensure_rag_loaded()
+def normalize_chat_history(
+    history,
+    *,
+    max_messages: int = 12,
+    max_chars: int = 12_000,
+) -> list:
+    """Sanitize optional prior turns for react_loop (user/assistant only).
+
+    Keeps the most recent messages within ``max_messages`` and ``max_chars``.
+    Pass ``max_messages=0`` / ``max_chars=0`` to disable that axis (budget
+    management then owns trimming). Empty / invalid history yields [].
+    """
+    cleaned, _stats = normalize_chat_history_reported(
+        history, max_messages=max_messages, max_chars=max_chars
+    )
+    return cleaned
+
+
+def normalize_chat_history_reported(
+    history,
+    *,
+    max_messages: int = 12,
+    max_chars: int = 12_000,
+) -> tuple:
+    """Like ``normalize_chat_history`` but also returns trim telemetry.
+
+    Entry protection must not be silent: callers should surface ``stats`` when
+    ``occurred`` is true so occupancy UI does not hide lost model context.
+    """
+    empty_stats = {
+        "occurred": False,
+        "strategy": "entry_normalize",
+        "messages_before": 0,
+        "messages_after": 0,
+        "messages_removed": 0,
+        "chars_before": 0,
+        "chars_after": 0,
+    }
+    if not history:
+        return [], empty_stats
+    if not isinstance(history, (list, tuple)):
+        return [], empty_stats
+    cleaned: list[dict] = []
+    for item in history:
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role") or "").strip().lower()
+        if role not in ("user", "assistant"):
+            continue
+        content = item.get("content")
+        if content is None:
+            continue
+        text = str(content).strip()
+        if not text:
+            continue
+        cleaned.append({"role": role, "content": text})
+    before_n = len(cleaned)
+    before_chars = sum(len(m["content"]) for m in cleaned)
+    if max_messages > 0 and len(cleaned) > max_messages:
+        cleaned = cleaned[-max_messages:]
+    if max_chars > 0:
+        total = 0
+        kept: list[dict] = []
+        for msg in reversed(cleaned):
+            n = len(msg["content"])
+            if kept and total + n > max_chars:
+                break
+            kept.append(msg)
+            total += n
+        cleaned = list(reversed(kept))
+    after_chars = sum(len(m["content"]) for m in cleaned)
+    stats = {
+        "occurred": len(cleaned) < before_n or after_chars < before_chars,
+        "strategy": "entry_normalize",
+        "messages_before": before_n,
+        "messages_after": len(cleaned),
+        "messages_removed": max(before_n - len(cleaned), 0),
+        "chars_before": before_chars,
+        "chars_after": after_chars,
+        "approximate": True,
+        "action": (
+            f"入口保护裁剪 {max(before_n - len(cleaned), 0)} 条消息"
+            if len(cleaned) < before_n or after_chars < before_chars
+            else ""
+        ),
+    }
+    return cleaned, stats
+
+
+def react_loop(user_query, max_steps=None, tool_defs=None, history=None):
+    token = _stream_state.set(_StreamState())
+    try:
+        return _run_react_loop(user_query, max_steps, tool_defs, history)
+    finally:
+        _stream_state.reset(token)
+
+
+def _run_react_loop(user_query, max_steps, tool_defs, history):
+    personal_scope = _is_personal_kb_scope()
+    # Personal KB never needs the repo RAG index; skip without a process-wide
+    # REACT_AGENT_SKIP_RAG flag so other apps in the same process keep loading.
+    if not personal_scope:
+        _ensure_rag_loaded()
     # 不再在此调用 enable_app_tools()：那会把某个垂直应用的工具永久并入全局
     # 注册表（进而对其他应用可见）。应用工具改由 tools.get_registry() /
     # get_tool_definitions() 按请求作用域提供。
@@ -510,7 +720,11 @@ def react_loop(user_query, max_steps=None, tool_defs=None):
     from react_agent.apps import app_system_prompt
 
     app_prompt = app_system_prompt(user_query)
-    if app_prompt:
+    if app_prompt and personal_scope:
+        # Personal KB keeps its own prompt only — no ReAct format dogma stacked on.
+        system_prompt = app_prompt
+        print("[应用] personal_kb")
+    elif app_prompt:
         system_prompt = app_prompt + "\n\n---\n运行时补充规则：\n" + base_prompt
         print("[应用] docs_troubleshoot")
     else:
@@ -529,10 +743,7 @@ def react_loop(user_query, max_steps=None, tool_defs=None):
 
     # 开始轨迹记录
     start_trajectory(user_query, llm.model, system_prompt)
-    global _answer_emitted
-    _answer_emitted = False
-    _stream_ctx["step"] = 0
-    _stream_ctx["max_steps"] = max_steps
+    _stream_state.set(_StreamState(max_steps=max_steps))
     _stream_event("runtime", {
         "status": "started",
         "mode": "llm",
@@ -540,19 +751,44 @@ def react_loop(user_query, max_steps=None, tool_defs=None):
         "max_steps": max_steps,
     })
 
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_query},
-    ]
+    # Personal session path disables silent 12/12k trim (budget prepare owns it).
+    # Other callers keep the entry guard but we record when it fires.
+    from react_agent.llm import note_context_prepare
+
+    entry_max_messages = 12
+    entry_max_chars = 12_000
+    if personal_scope:
+        entry_max_messages = 0
+        entry_max_chars = 0
+    prior, entry_trim = normalize_chat_history_reported(
+        history,
+        max_messages=entry_max_messages,
+        max_chars=entry_max_chars,
+    )
+    if entry_trim.get("occurred"):
+        note_context_prepare(entry_trim)
+        print(
+            f"  [上下文] 入口保护裁剪 "
+            f"{entry_trim.get('messages_removed', 0)} 条"
+            f"（{entry_trim.get('messages_before')}→{entry_trim.get('messages_after')}）"
+        )
+    messages = [{"role": "system", "content": system_prompt}]
+    messages.extend(prior)
+    messages.append({"role": "user", "content": user_query})
 
     print(f"\n{'='*60}")
     print(f"用户: {user_query}")
+    if prior:
+        print(f"(附带 {len(prior)} 条会话历史)")
     print(f"{'='*60}\n")
 
     last_content = ""
     tools_were_used = False
     search_count = 0
     last_tool_key = None  # (name, normalized_args) 防相邻完全重复调用
+    from react_agent.context import ContextBudgetExceeded
+    from react_agent.llm import reset_llm_call_step, set_llm_call_step
+
     for step in range(1, max_steps + 1):
         # 客户端已断开则立刻停止：不再发起新的 LLM 调用，也不再执行工具。
         try:
@@ -563,8 +799,7 @@ def react_loop(user_query, max_steps=None, tool_defs=None):
             _finish_with_save("")
             raise
         print(f"--- Step {step}/{max_steps} ---")
-        _stream_ctx["step"] = step
-        _stream_ctx["max_steps"] = max_steps
+        _stream_state.set(_stream_state.get()._replace(step=step))
         _stream_event("step", {"step": step, "max_steps": max_steps, "status": "started"})
         traj = current_trajectory()
         if traj:
@@ -582,27 +817,60 @@ def react_loop(user_query, max_steps=None, tool_defs=None):
         step_tool_defs = [] if reserve_final else tool_defs
         if reserve_final:
             print("  [Harness] 收尾步：禁止工具，强制 FINAL ANSWER")
-            messages.append({
-                "role": "user",
-                "content": (
+            if personal_scope:
+                reserve_hint = (
+                    "这是最后一步，禁止再调用工具。"
+                    "请基于已有对话与工具结果直接用自然语言作答，不要套用分步推理或固定收尾标记。"
+                )
+            else:
+                reserve_hint = (
                     "这是最后一步，禁止再调用工具。"
                     "请基于已有 OBSERVATION 直接给出 FINAL ANSWER。"
-                ),
+                )
+            messages.append({
+                "role": "user",
+                "content": reserve_hint,
             })
 
         # (1) 调 LLM（支持传入自定义工具列表）
         # 流式开启时把正文增量实时推给 SSE；回调内检测到取消会抛 LLMCancelled。
+        # 每次主请求发送前 prepare_for_request（含首轮 / 工具续轮 / 收尾）。
+        step_token = set_llm_call_step(step)
         try:
-            msg = call_llm(
-                messages,
-                tool_defs=step_tool_defs,
-                on_delta=_answer_delta if _llm_stream_enabled() else None,
-            )
-        except LLMCancelled:
-            print("  [取消] 客户端已断开，停止本次 ReAct 循环")
-            _stream_event("cancelled", {"step": step, "reason": "client_disconnected"})
-            _finish_with_save("")
-            raise
+            try:
+                msg = call_llm(
+                    messages,
+                    tool_defs=step_tool_defs,
+                    on_delta=_answer_delta if _llm_stream_enabled() else None,
+                    purpose="main",
+                    prepare=True,
+                )
+            except ContextBudgetExceeded as budget_exc:
+                print(f"  [上下文] 超预算，停止发送: {budget_exc}")
+                note_context_prepare(getattr(budget_exc, "stats", None) or {})
+                answer = (
+                    "当前对话上下文已超出工作区输入预算，无法继续调用模型。"
+                    "请新建对话或缩短输入后再试。"
+                )
+                _finish_with_save(answer)
+                _stream_answer(answer)
+                _stream_event(
+                    "error",
+                    {
+                        "code": "context_budget_exceeded",
+                        "message": str(budget_exc),
+                    },
+                )
+                return answer
+            except LLMCancelled:
+                print("  [取消] 客户端已断开，停止本次 ReAct 循环")
+                _stream_event("cancelled", {"step": step, "reason": "client_disconnected"})
+                _finish_with_save("")
+                raise
+        finally:
+            reset_llm_call_step(step_token)
+        if personal_scope and msg.get("provider_error"):
+            raise RuntimeError("模型请求失败，请稍后重试。")
         last_content = msg.get("content", "") or ""
         if last_content.strip():
             print(f"[LLM思考] {last_content[:200]}")
@@ -633,6 +901,13 @@ def react_loop(user_query, max_steps=None, tool_defs=None):
                 _stream_answer(fa)
                 _stream_event("step", {"step": step, "status": "completed", "kind": "final"})
                 return fa
+            # Personal KB answers in natural language (no FINAL ANSWER marker).
+            if personal_scope and len(last_content.strip()) > 5:
+                print(f"\n>>> 最终答案: {last_content.strip()}")
+                _finish_with_save(last_content.strip())
+                _stream_answer(last_content)
+                _stream_event("step", {"step": step, "status": "completed", "kind": "final"})
+                return last_content
             # 上一步用了工具，这一步没调但给出了实质内容 → 作为答案
             if tools_were_used and len(last_content.strip()) > 10:
                 print(f"\n>>> 最终答案: {last_content.strip()}")
@@ -822,11 +1097,15 @@ def auto_extract_memory(user_query, assistant_answer):
         "事实:"
     )
     
-    msg = call_llm([
-        {"role": "system", "content": "你是一个信息提取助手。"},
-        {"role": "user", "content": prompt},
-    ])
-    
+    msg = call_llm(
+        [
+            {"role": "system", "content": "你是一个信息提取助手。"},
+            {"role": "user", "content": prompt},
+        ],
+        purpose="memory_extract",
+        prepare=False,
+    )
+
     raw = msg.get("content", "") or ""
     if raw.startswith("LLM失败") or raw.startswith("解析失败"):
         return 0

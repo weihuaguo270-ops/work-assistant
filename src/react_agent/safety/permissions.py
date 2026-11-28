@@ -63,6 +63,7 @@ TOOL_PERMISSIONS: dict[str, PermissionLevel] = {
     "summarize": PermissionLevel.SAFE,
     "rag_query": PermissionLevel.SAFE,
     "search_docs": PermissionLevel.SAFE,
+    # Personal KB tools enforce document ownership and write grants in the app.
     "personal_upsert_document": PermissionLevel.SAFE,
     "personal_update_document": PermissionLevel.SAFE,
     "personal_list_documents": PermissionLevel.SAFE,
@@ -71,7 +72,6 @@ TOOL_PERMISSIONS: dict[str, PermissionLevel] = {
     "personal_web_search": PermissionLevel.SAFE,
     "personal_fetch_page": PermissionLevel.SAFE,
     "personal_save_generated_document": PermissionLevel.SAFE,
-    # Legacy bookmark tool names (aliases still registered)
     "personal_ingest_bookmark": PermissionLevel.SAFE,
     "personal_update_bookmark": PermissionLevel.SAFE,
     "personal_list_bookmarks": PermissionLevel.SAFE,

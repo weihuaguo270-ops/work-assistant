@@ -184,6 +184,7 @@ def test_stream_http_error_becomes_message(fake_llm):
     fake_llm.status = 500
     msg = _llm().chat([{"role": "user", "content": "hi"}], on_delta=lambda _s: None)
     assert "LLM调用失败" in msg["content"]
+    assert msg["provider_error"] is True
 
 
 # ── 3. 取消传播 ──
