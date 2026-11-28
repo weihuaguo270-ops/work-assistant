@@ -48,9 +48,6 @@ APP_ALIASES = {
     "default": "default",
     "react": "default",
     "general": "default",
-    "docs": "docs_troubleshoot",
-    "docs_troubleshoot": "docs_troubleshoot",
-    "troubleshoot": "docs_troubleshoot",
     "expense": "expense",
     "报销": "expense",
 }
@@ -61,12 +58,6 @@ APPLICATIONS = [
         "pillar": "coding_execution",
         "description": "通用 ReAct（Live LLM 或 OFFLINE_REACT smoke）",
         "offline": False,
-    },
-    {
-        "id": "docs_troubleshoot",
-        "pillar": "support_automation",
-        "description": "个人知识库沉淀与取回（引用/拒答；评测仍可用内置语料）",
-        "offline": True,
     },
     {
         "id": "expense",
@@ -80,7 +71,7 @@ APPLICATIONS = [
 def normalize_app(raw: str | None) -> str:
     key = (raw or "").strip().lower()
     if not key:
-        key = os.environ.get("REACT_AGENT_DEFAULT_APP", "docs_troubleshoot").strip().lower()
+        key = os.environ.get("REACT_AGENT_DEFAULT_APP", "").strip().lower()
     return APP_ALIASES.get(key, key)
 
 
@@ -110,11 +101,6 @@ def _handle_chat(body: dict, request_id: str) -> tuple[int, dict]:
         "yes",
         "on",
     )
-
-    if app == "docs_troubleshoot":
-        from react_agent.server.handlers.docs_chat import handle_docs_chat
-
-        return handle_docs_chat(body, request_id)
 
     if app == "expense":
         if use_llm:
@@ -215,8 +201,7 @@ def _handle_chat(body: dict, request_id: str) -> tuple[int, dict]:
             return error_response(
                 "invalid_request",
                 "app=default requires REACT_AGENT_SERVER_LLM=1 or "
-                "REACT_AGENT_SERVER_OFFLINE_REACT=1; "
-                "use app=docs_troubleshoot or app=expense for other offline paths",
+                "REACT_AGENT_SERVER_OFFLINE_REACT=1",
                 request_id,
                 400,
             )

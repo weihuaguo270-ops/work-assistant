@@ -1,9 +1,8 @@
-# 规范咨询（`docs_troubleshoot` · 垂直 demo · 客服/自动化线）
+# 文档检索 Workflow 与回归（`docs_troubleshoot`）
 
-> **仓库应用方向**已扩展为三类主流场景，见 [`APPLICATION_DIRECTION.md`](APPLICATION_DIRECTION.md)。  
-> 本页仅描述 **② 客服/工作流自动化** 下的 Runbook/文档垂直 demo，不是全仓唯一产品定义。
+> 个人知识库 v1 已接替旧版「规范咨询」的页面入口。本页记录保留的检索 Workflow、Skill 和评测。当前办公场景见 [应用方向](application-direction.md)。
 
-本页写 **规范咨询（`docs_troubleshoot`）** 现在能做什么、不能说什么、接下来补什么。评测命令和门禁见 [`DOCS_TROUBLESHOOT_EVAL.md`](DOCS_TROUBLESHOOT_EVAL.md)。
+评测命令见 [文档检索评测](../testing/frameworks/docs-troubleshoot-eval.md)。
 
 ## 两层定位
 
@@ -14,9 +13,9 @@
 | **输出** | 带引用的答案，或「依据不足」拒答 | 结构化诊断：现象、候选原因、证据、验证动作、修复步骤、风险与升级条件 |
 | **评测** | 34 条分层黄金集（关键词 + 引用 + 拒答） | 真实历史故障盲测：根因命中率、错误建议率、证据充分率、MTTR、正确升级率 |
 
-**对外名称建议收敛为「规范咨询」**；代码入口仍为 `docs_troubleshoot`。避免单独使用「API 排障 Agent」，以免用户期待自动定位根因。
+原页面使用「规范咨询」作为名称，代码入口为 `docs_troubleshoot`。
 
-## 为什么选这个主场景
+## 旧版流程的设计依据
 
 Core 里检索、工具调用、权限闸门、Harness 轨迹本来就在——拿来做文档 / Runbook 问答，比另搭一个泛 Agent 框架省事。
 
@@ -25,8 +24,6 @@ Core 里检索、工具调用、权限闸门、Harness 轨迹本来就在——�
 1. 固定语料（`corpus/` 14 篇）和 **34 条黄金集**，改代码跑 eval 就知道有没有回退。
 2. 引用 / 拒答策略写死在 Workflow 里，比开放聊天好判对错。
 3. v0.3 补了现场证据输入和 `diagnosis` schema，fault / production / git 三套 eval 也能挂 CI——但规则 + 检索为主，**不是**自动定根因。
-
-对外名称用「规范咨询」。单独叫「API 排障 Agent」容易让人以为能读线上日志自动定位——目前做不到。
 
 ## 当前边界（须如实表述）
 
@@ -57,7 +54,7 @@ Core 里检索、工具调用、权限闸门、Harness 轨迹本来就在——�
 
 仍**不读取**：未传入的应用日志流、分布式 Trace 后端、自动 OpenAPI 拉取（需 `REACT_AGENT_INGEST_OPENAPI=1` 与 spec 路径）。
 
-## 下一阶段主线：三个闭环
+## 历史规划中的三个闭环
 
 通用 Agent 能力（多 Agent、ToT、Dashboard 等）保持实验态，不扩主场景叙事。接下来主要补这三块（v0.3 已有一版，见下表）：
 
@@ -121,7 +118,7 @@ Workflow 版本演进：`docs_troubleshoot` v3+ 在保留引用 / 拒答 policy 
 
 ## 与运行时其他能力的关系
 
-| 模块 | 主场景阶段 |
+| 模块 | 旧版流程中的角色 |
 |------|------------|
 | Workflow + 引用 policy | **当前交付核心** |
 | ReAct + ToolGuard + Harness | 探索路径；为诊断闭环提供执行与轨迹 |

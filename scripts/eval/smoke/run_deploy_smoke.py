@@ -48,17 +48,13 @@ def main() -> int:
     ok &= status == 200 and health.get("status") == "ok"
 
     status, ready = _get(f"{base}/ready")
-    print(f"[deploy] ready  {status} -> {ready.get('status')} chunks={ready.get('chunks')}")
+    print(f"[deploy] ready  {status} -> {ready.get('status')}")
     ok &= status == 200 and ready.get("status") == "ready"
 
-    status, chat = _post(
-        f"{base}/v1/chat",
-        {"app": "docs_troubleshoot", "message": "缺少 Authorization 返回什么？"},
-    )
-    ans = chat.get("answer", "")
-    print(f"[deploy] chat docs {status} mode={chat.get('mode')} app={chat.get('app')}")
-    ok &= status == 200 and chat.get("app") == "docs_troubleshoot"
-    ok &= "401" in ans or "unauthorized" in ans.lower()
+    for path, title in (("/ui", "<title>个人知识库</title>"), ("/expense", "<title>报销办理")):
+        with urllib.request.urlopen(f"{base}{path}", timeout=10) as response:
+            print(f"[deploy] GET {path} {response.status}")
+            ok &= response.status == 200 and title in response.read().decode("utf-8")
 
     status, exp = _post(
         f"{base}/v1/chat",
@@ -83,7 +79,7 @@ def main() -> int:
     status, wfs = _get(f"{base}/v1/workflows")
     names = [w.get("name") for w in wfs.get("workflows", [])]
     print(f"[deploy] workflows {status} -> {names}")
-    ok &= status == 200 and "docs_troubleshoot" in names
+    ok &= status == 200 and "expense_claim_review@1" in names
 
     print(f"[deploy] overall={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1

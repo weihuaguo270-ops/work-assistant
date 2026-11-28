@@ -1,18 +1,15 @@
 # 部署与交付（P0）
 
 **读者：** 运维、集成方、面试 Demo 演示  
-**定位：** 单实例、离线可用的「规范咨询」（`docs_troubleshoot`）FastAPI 服务 — **不是**多租户平台。
+默认使用单实例 FastAPI 服务。通过 `/ui` 打开个人知识库，通过 `/expense` 办理报销。
 
 ## 最快启动（Docker Compose）
 
 ```bash
 docker compose up --build
-# 浏览器打开 http://127.0.0.1:8765/  — 产品 UI（引用/拒答/diagnosis 可视化）
+# 浏览器打开 http://127.0.0.1:8765/ui 使用个人知识库
 curl -s http://127.0.0.1:8765/ready | jq .
 curl -s http://127.0.0.1:8765/v1/info | jq .
-curl -s http://127.0.0.1:8765/v1/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"app":"docs_troubleshoot","message":"缺少 Authorization 返回什么？"}' | jq .
 curl -s http://127.0.0.1:8765/v1/chat \
   -H 'Content-Type: application/json' \
   -d '{"app":"expense","claim":{"category":"餐饮","amount":128,"has_receipt":true}}' | jq .
@@ -52,7 +49,7 @@ docker run --rm -p 8765:8765 react-agent:local
 | 路径 | 用途 | 成功 |
 |------|------|------|
 | `GET /health` | 存活（liveness） | 200，`status: ok` |
-| `GET /ready` | 就绪（readiness） | 200，`status: ready`，`chunks > 0` |
+| `GET /ready` | 就绪（readiness） | 200，`status: ready` |
 
 Kubernetes 建议：liveness → `/health`；readiness → `/ready`。
 
@@ -62,14 +59,14 @@ Kubernetes 建议：liveness → `/health`；readiness → `/ready`。
 |------|------|------|
 | `REACT_AGENT_HOST` | `127.0.0.1`（本地） / `0.0.0.0`（容器） | 监听地址 |
 | `REACT_AGENT_PORT` | `8765` | 端口 |
-| `REACT_AGENT_DEFAULT_APP` | `docs_troubleshoot` | 未传 `app` 时的默认应用（v0.5+） |
+| `REACT_AGENT_DEFAULT_APP` | `default` | `/v1/chat` 未传 `app` 时使用的应用 |
 | `REACT_AGENT_APP` | — | 兼容旧变量；工具/workflow 挂载仍可读此值 |
 | `REACT_AGENT_RAG_MODE` | `keyword` | 离线检索模式 |
 | `REACT_AGENT_SERVER_LLM` | 未设 | `1` 时 `/v1/chat` 走 live ReAct（需 Key） |
 | `REACT_AGENT_SERVER_OFFLINE_REACT` | 未设 | `1` 时 `app=default` 走离线 ReAct smoke（CI/deploy，无 Key） |
 | `DEEPSEEK_API_KEY` | — | live 模式需要 |
 | `REACT_AGENT_DOCS_INGEST_DIRS` | — | 额外语料目录（逗号分隔，可 mount） |
-| `REACT_AGENT_DOCS_SOURCES` | `corpus` | 规范咨询资料源：`corpus` / `claude_official` / 逗号叠加；请求体 `docs_sources` 可覆盖 |
+| `REACT_AGENT_DOCS_SOURCES` | `corpus` | 文档检索回归的默认语料，可选 `corpus`、`claude_official` 或逗号分隔组合 |
 | `REACT_AGENT_CLAUDE_DOCS_CACHE_DIR` | 运行时数据目录下 `claude-docs-cache/` | Claude 官方文档短时缓存（勿入库） |
 | `REACT_AGENT_CLAUDE_DOCS_CACHE_TTL` | `900` | 官方文档缓存秒数；`0` 禁用缓存 |
 | `REACT_AGENT_AUTH_TOKEN` | 未设 | 共享密钥；设置后业务接口要求 `Authorization: Bearer <token>`（或 `X-Api-Key`）；探针及 FastAPI 的无业务数据 `GET /expense`、`GET /expense/ops` 外壳公开，Claim/case API 不豁免 |
@@ -93,7 +90,7 @@ GET  /ready               （别名 /v1/ready）
 GET  / · /ui · /v1/ui     内置产品 UI
 GET  /v1/workflows        列出 workflow（别名 /v1/workflows/list）
 POST /v1/workflows/run   {"name":"docs_troubleshoot","query":"..."}
-POST /v1/chat            {"app":"docs_troubleshoot|expense|default", "message":"...", ...}
+POST /v1/chat            {"app":"default|expense", ...}
 POST /v1/chat/stream     同一请求体，返回 text/event-stream；见下方事件表
 GET  /v1/chat/stream?app=default&message=...  EventSource 兼容入口（查询参数形式）
 GET  /v1/info            applications + features
@@ -248,7 +245,7 @@ environment:
   REACT_AGENT_DOCS_INGEST_DIRS: /data/extra
 ```
 
-重启后 `/ready` 的 `chunks` 应增加；生产盲测语料可在此验证。
+附加语料由文档检索 Workflow 和离线评测按需读取。
 
 ## 部署后自检
 

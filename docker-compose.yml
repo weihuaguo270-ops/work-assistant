@@ -58,8 +58,6 @@ services:
       # Bind inside the container; reachability is governed by the ports mapping above.
       REACT_AGENT_HOST: "0.0.0.0"
       REACT_AGENT_PORT: "8765"
-      REACT_AGENT_DEFAULT_APP: docs_troubleshoot
-      REACT_AGENT_APP: docs_troubleshoot
       REACT_AGENT_RAG_MODE: keyword
       REACT_AGENT_DISABLE_MCP: "1"
       REACT_AGENT_TASK_STORE: postgresql
@@ -162,7 +160,6 @@ services:
       REACT_AGENT_OBSERVABILITY_RETRY_MAX_DELAY: ${REACT_AGENT_OBSERVABILITY_RETRY_MAX_DELAY:-2}
       REACT_AGENT_OBSERVABILITY_FAILURE_POLICY: ${REACT_AGENT_OBSERVABILITY_FAILURE_POLICY:-ignore}
       REACT_AGENT_DATA_DIR: /app/data
-      REACT_AGENT_DEFAULT_APP: docs_troubleshoot
       REACT_AGENT_RAG_MODE: keyword
       REACT_AGENT_DISABLE_MCP: "1"
     volumes:

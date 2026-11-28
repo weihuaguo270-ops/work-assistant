@@ -24,15 +24,8 @@ def main(argv=None):
         print(json.dumps(list_workflows(), ensure_ascii=False, indent=2))
         return 0
 
-    os.environ.setdefault("REACT_AGENT_APP", "docs_troubleshoot")
     os.environ.setdefault("REACT_AGENT_RAG_MODE", "keyword")
     from react_agent.workflow import run_workflow
-    from react_agent.tools import enable_app_tools
-    from react_agent.apps.docs_troubleshoot.index import reset_index
-
-    enable_app_tools()
-    if args.name == "docs_troubleshoot":
-        reset_index()
 
     initial = {}
     if args.payload:

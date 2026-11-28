@@ -28,19 +28,6 @@ def run_workflow_tool(name: str, query: str = "", payload_json: str = "") -> str
     if not initial.get("query") and name == "docs_troubleshoot":
         return json.dumps({"ok": False, "error": "query is required"})
 
-    # Ensure docs app tools exist when running docs workflow
-    if name == "docs_troubleshoot":
-        import os
-
-        os.environ.setdefault("REACT_AGENT_APP", "docs_troubleshoot")
-        os.environ.setdefault("REACT_AGENT_RAG_MODE", "keyword")
-        from react_agent.tools import enable_app_tools
-
-        enable_app_tools()
-        from react_agent.apps.docs_troubleshoot.index import reset_index
-
-        reset_index()
-
     result = run_workflow(name, initial)
     data = result.to_dict()
     data["ok"] = result.ok
