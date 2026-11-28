@@ -5,8 +5,7 @@ and application demos. Consumed by `scripts/eval/**`, tests, and offline app pat
 
 | Path | Purpose |
 |------|---------|
-| `expense/` | Expense app: claims, policy corpus, business-eval cases |
-| `rag_corpus/` | Generic offline RAG demo docs (non-expense) |
+| `rag_corpus/` | Generic offline RAG demo docs |
 | `docs_troubleshoot/` | Docs-troubleshoot evidence / production corpus / traces |
 | `software_tasks/` | Software-task runner fixtures |
 | `failure_regression/` | Failure-regression trajectory samples |

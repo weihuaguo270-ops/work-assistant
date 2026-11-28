@@ -48,8 +48,6 @@ APP_ALIASES = {
     "default": "default",
     "react": "default",
     "general": "default",
-    "expense": "expense",
-    "报销": "expense",
 }
 
 APPLICATIONS = [
@@ -58,12 +56,6 @@ APPLICATIONS = [
         "pillar": "coding_execution",
         "description": "通用 ReAct（Live LLM 或 OFFLINE_REACT smoke）",
         "offline": False,
-    },
-    {
-        "id": "expense",
-        "pillar": "support_automation",
-        "description": "报销政策检索 + 规则裁决 demo",
-        "offline": True,
     },
 ]
 
@@ -101,62 +93,6 @@ def _handle_chat(body: dict, request_id: str) -> tuple[int, dict]:
         "yes",
         "on",
     )
-
-    if app == "expense":
-        if use_llm:
-            return error_response(
-                "not_implemented",
-                "expense app offline-only in v0.5; omit REACT_AGENT_SERVER_LLM",
-                request_id,
-                501,
-            )
-        expense_engine = os.environ.get("REACT_AGENT_EXPENSE_ENGINE", "legacy").strip().lower()
-        if expense_engine == "workflow":
-            from react_agent.apps.expense.workflow import EXPENSE_WORKFLOW_NAME
-            from react_agent.workflow import run_workflow
-
-            initial = {
-                "claim": body.get("claim"),
-                "policy_profile": body.get("policy_profile"),
-                "idempotency_key": body.get("idempotency_key"),
-            }
-            result = run_workflow(EXPENSE_WORKFLOW_NAME, initial)
-            state = result.state
-            claim_valid = bool(state.get("claim_valid", False))
-            operational_ok = bool(result.ok)
-            status = 200 if operational_ok and claim_valid else (400 if operational_ok else 503)
-            return status, {
-                "request_id": request_id,
-                "app": "expense",
-                "workflow": result.workflow,
-                "run_id": result.run_id,
-                "ok": operational_ok and claim_valid,
-                "answer": result.answer,
-                "refused": bool(result.refused or state.get("refused")),
-                "decision": state.get("decision_code"),
-                "error_code": state.get("error_code", ""),
-                "errors": state.get("errors") or [],
-                "citations": result.citations,
-                "claim": state.get("claim") or {},
-                "decision_audit": state.get("decision_audit") or {},
-                "workflow_steps": result.to_dict().get("steps") or [],
-                "mode": "workflow",
-                "trajectory": result.to_trajectory(),
-            }
-        from react_agent.apps.expense.offline_answer import answer_offline
-
-        out = answer_offline(body)
-        status = 200 if out.get("ok", True) else 400
-        return status, {
-            "request_id": request_id,
-            "app": "expense",
-            "answer": out.get("answer", ""),
-            "refused": bool(out.get("refused")),
-            "decision": out.get("decision"),
-            "citations": out.get("citations") or [],
-            "claim": out.get("claim") or {},
-            "mode": "offline",
-        }
 
     if app == "default":
         use_offline_react = os.environ.get("REACT_AGENT_SERVER_OFFLINE_REACT", "").strip().lower() in (

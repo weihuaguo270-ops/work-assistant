@@ -69,7 +69,7 @@ def test_scope_switch_is_isolated_between_calls():
     assert "search_docs" in get_registry()
     set_request_app("")
     assert "search_docs" not in get_registry()
-    set_request_app("expense")
+    set_request_app("default")
     assert "search_docs" not in get_registry()
 
 

@@ -43,12 +43,6 @@
       "pytest_paths": ["tests/apps/docs_troubleshoot/", "tests/test_docs_troubleshoot*.py"]
     },
     {
-      "id": "expense-app",
-      "paths": ["src/react_agent/apps/expense/**", "tests/apps/expense/**"],
-      "checks": ["lint", "test"],
-      "pytest_paths": ["tests/apps/expense/"]
-    },
-    {
       "id": "workflow-config",
       "paths": [".github/workflows/**"],
       "checks": ["pr-ready", "lint", "test", "test-windows", "typecheck", "security", "docker-smoke", "docs-eval"],

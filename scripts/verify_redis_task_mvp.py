@@ -1,7 +1,8 @@
 """Exercise the local Compose task stack and retain a recoverable Redis backup.
 
 Run only on the local development stack: it briefly stops its Worker and Redis.
-The API, Worker, PostgreSQL and Redis must already be built and started.
+Start the Compose stack with REACT_AGENT_SERVER_OFFLINE_REACT=1 to exercise
+the Worker without model credentials.
 """
 from __future__ import annotations
 
@@ -83,9 +84,13 @@ def main() -> None:
 
     try:
         await_api()
+        if docker("exec", worker, "printenv", "REACT_AGENT_SERVER_OFFLINE_REACT") != "1":
+            raise RuntimeError("Start Compose with REACT_AGENT_SERVER_OFFLINE_REACT=1")
         docker("stop", worker)
         worker_stopped = True
-        status, submitted = request("POST", "/v1/tasks", {"app": "expense", "claim": {"category": "餐饮", "amount": 128, "has_receipt": True}})
+        status, submitted = request(
+            "POST", "/v1/tasks", {"app": "default", "message": "请用 calculator 计算 17*19"}
+        )
         assert status == 202 and submitted["status"] == "queued", submitted
         task_id = submitted["task_id"]
         assert task(task_id, "queued")["started_at"] is None

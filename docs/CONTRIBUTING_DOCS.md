@@ -39,7 +39,6 @@ docs/
 │   │       ├── phase4-completion.md
 │   │       └── baseline-20261014.md
 │   │
-│   ├── expense/
 │   │   ├── workflow-decision-spec.md
 │   │   ├── form-workflow-spec.md
 │   │   └── evidence/
@@ -114,7 +113,7 @@ docs/
 | **使用教程、操作指南** | `guides/` | `getting-started.md`, `deployment-guide.md` |
 | **架构设计、技术决策** | `architecture/` | `core-architecture.md`, `data-flow.md` |
 | **功能说明、特性文档** | `features/` | `plugins.md`, `rag-system.md` |
-| **规格定义** | `specs/{module}/spec.md` | `harness/spec.md`, `expense/workflow-spec.md` |
+| **规格定义** | `specs/{module}/spec.md` | `harness/spec.md`, `ci/spec.md` |
 | **验收报告、测试证据** | `specs/{module}/evidence/` | `evidence/phase4-completion.md` |
 | **评测框架定义** | `testing/frameworks/` | `capability-scoring.md` |
 | **评测结果/基线** | `testing/baselines/current/` | `capability-baseline-20261019.json` |
@@ -126,7 +125,7 @@ docs/
 **何时创建新的模块子目录？**
 
 在 `specs/{module}/` 下创建新子目录的条件：
-- ✅ 这是一个独立的功能模块（如 harness, expense, redis）
+- ✅ 这是一个独立的功能模块（如 harness, ci, redis）
 - ✅ 该模块有自己的规格定义
 - ✅ 可能有多个相关文档（spec + evidence + guides）
 
@@ -258,11 +257,11 @@ docs/archive/2026-q3/
 ```bash
 # ❌ 错误
 docs/specs/harness-spec.md
-docs/specs/expense-spec.md
+docs/specs/ci-spec.md
 
 # ✅ 正确：每个模块一个子目录
 docs/specs/harness/spec.md
-docs/specs/expense/workflow-spec.md
+docs/specs/ci/spec.md
 ```
 
 ---

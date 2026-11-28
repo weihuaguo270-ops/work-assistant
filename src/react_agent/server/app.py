@@ -622,7 +622,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765):
     gate_warning = confirmation_gate_startup_warning()
     if gate_warning:
         print(gate_warning)
-    print("[server] POST /v1/chat  app=default|expense")
+    print("[server] POST /v1/chat  app=default")
     print("[server] POST /v1/docs/personal/ingest  GET /v1/docs/personal/bookmarks")
     print("[server] POST /v1/docs/personal/chat  personal KB Agent (shared llm_config)")
     print("[server] POST /v1/docs/personal/chat/stream  personal KB SSE")

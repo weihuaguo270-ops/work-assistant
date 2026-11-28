@@ -1,7 +1,7 @@
 # 部署与交付（P0）
 
 **读者：** 运维、集成方、面试 Demo 演示  
-默认使用单实例 FastAPI 服务。通过 `/ui` 打开个人知识库，通过 `/expense` 办理报销。
+默认使用单实例 FastAPI 服务。通过 `/ui` 打开个人知识库。
 
 ## 最快启动（Docker Compose）
 
@@ -10,24 +10,17 @@ docker compose up --build
 # 浏览器打开 http://127.0.0.1:8765/ui 使用个人知识库
 curl -s http://127.0.0.1:8765/ready | jq .
 curl -s http://127.0.0.1:8765/v1/info | jq .
-curl -s http://127.0.0.1:8765/v1/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"app":"expense","claim":{"category":"餐饮","amount":128,"has_receipt":true}}' | jq .
 ```
 
 默认容器现在启动 `react-agent-api`（FastAPI + Uvicorn）。原有标准库入口仍可用：
 `react-agent-server --host 0.0.0.0 --port 8765`。设置 `REACT_AGENT_AUTH_TOKEN` 后，
-对话、任务、Workflow、Skill 和报销业务接口要求 `Authorization: Bearer <key>`；`/health`、`/ready`
-（含 `/v1/` 别名）探针及无业务数据的 FastAPI `GET /expense`、`GET /expense/ops` 外壳保持公开，供浏览器输入凭据。Claim/case API 不豁免；`/v1/info` 同样需要凭据，避免暴露服务面细节。
+对话、任务、Workflow 和 Skill 接口要求 `Authorization: Bearer <key>`；`/health`、`/ready`
+（含 `/v1/` 别名）探针公开。`/v1/info` 需要凭据。
 
 在本地执行 `python -m react_agent.server` 时，安装了 `react-agent[service]` 会默认使用
 FastAPI；只有未安装 service 依赖时才回退到标准库 HTTP。
 
-**可视化：** 主场景 UI 内置于 HTTP 服务（`/`、`/ui`），展示 Workflow 五步、引用来源、拒答状态、结构化 diagnosis，**不是**泛聊天窗口。实验性 ReAct 轨迹面板见 `python -m react_agent.dashboard.server`（需 Flask + 可选 LLM）。
-
-默认 **offline** 路径，不消耗 LLM API Key。
-
-**报销表单与运营台：** FastAPI `/expense` 与 `/expense/ops` 使用既有 Claim/case SQL API，需配置 `REACT_AGENT_DATABASE_URL`；处理人另配 `REACT_AGENT_EXPENSE_CASE_ACTORS_FILE`。输入服务 token 和 `X-Actor-Id` 后可保存/提交、刷新审批与工单时间线，或在运营台认领/转派/绑定审批结案；标准库服务面不新增此页。范围见 [S7 第一刀](../specs/expense/evidence/s7-claim-form.md) 与 [运营视图](../specs/expense/evidence/s7-ops-views.md)。
+个人知识库工作区内置于 HTTP 服务（`/`、`/ui`）。导入本地资料、检索和编辑可直接使用。网页整理和 Agent 对话需要配置模型凭据。
 
 ## 镜像构建
 
@@ -69,7 +62,7 @@ Kubernetes 建议：liveness → `/health`；readiness → `/ready`。
 | `REACT_AGENT_DOCS_SOURCES` | `corpus` | 文档检索回归的默认语料，可选 `corpus`、`claude_official` 或逗号分隔组合 |
 | `REACT_AGENT_CLAUDE_DOCS_CACHE_DIR` | 运行时数据目录下 `claude-docs-cache/` | Claude 官方文档短时缓存（勿入库） |
 | `REACT_AGENT_CLAUDE_DOCS_CACHE_TTL` | `900` | 官方文档缓存秒数；`0` 禁用缓存 |
-| `REACT_AGENT_AUTH_TOKEN` | 未设 | 共享密钥；设置后业务接口要求 `Authorization: Bearer <token>`（或 `X-Api-Key`）；探针及 FastAPI 的无业务数据 `GET /expense`、`GET /expense/ops` 外壳公开，Claim/case API 不豁免 |
+| `REACT_AGENT_AUTH_TOKEN` | 未设 | 共享密钥；设置后业务接口要求 `Authorization: Bearer <token>`（或 `X-Api-Key`）。探针公开 |
 | `REACT_AGENT_API_KEY` | 未设 | **兼容别名**：等价于 `REACT_AGENT_AUTH_TOKEN`，两者同时设置时后者优先。仅供早期 FastAPI 面部署平滑过渡，新部署请只用 `REACT_AGENT_AUTH_TOKEN` |
 | `REACT_AGENT_STRICT_CONFIRM` | 未设 | 在 `auto_allow` 下：`1` 时未注入 HITL 则**拒绝副作用** `CONFIRM`（失败关闭，含 `execute_python`）；`CONFIRM_READ` 仍放行 |
 | `REACT_AGENT_APPROVAL_MODE` | `async` | 默认异步人工审批：副作用 `CONFIRM` 落盘待批并阻塞。本地/CI 逃生：`auto_allow` 或 `off` |
@@ -90,7 +83,7 @@ GET  /ready               （别名 /v1/ready）
 GET  / · /ui · /v1/ui     内置产品 UI
 GET  /v1/workflows        列出 workflow（别名 /v1/workflows/list）
 POST /v1/workflows/run   {"name":"docs_troubleshoot","query":"..."}
-POST /v1/chat            {"app":"default|expense", ...}
+POST /v1/chat            {"app":"default", ...}
 POST /v1/chat/stream     同一请求体，返回 text/event-stream；见下方事件表
 GET  /v1/chat/stream?app=default&message=...  EventSource 兼容入口（查询参数形式）
 GET  /v1/info            applications + features

@@ -28,13 +28,11 @@ from react_agent.server.auth import (
 from react_agent.server.chat_router import handle_chat, list_applications, normalize_app
 from react_agent.server.health import liveness_payload, package_version, readiness_payload
 from react_agent.server.http_util import error_response
-from react_agent.server.static_files import docs_troubleshoot_ui_html, expense_form_ui_html, expense_ops_ui_html
+from react_agent.server.static_files import docs_troubleshoot_ui_html
 from react_agent.server.task_manager import TaskManager, task_manager
 
 
 ChatHandler = Callable[[dict[str, Any], str], tuple[int, dict[str, Any]]]
-_EXPENSE_STORES: dict[str, Any] = {}
-_EXPENSE_STORE_LOCK = threading.RLock()
 
 
 class ChatRequest(BaseModel):
@@ -46,8 +44,7 @@ class ChatRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_message(self) -> "ChatRequest":
-        # Application-specific payloads (for example an expense claim) do not
-        # necessarily have a free-text message.  Reject only an empty envelope.
+        # Structured application payloads may omit the free-text message.
         if not (self.message or self.query or any(
             key != "app" for key in self.model_fields_set
         )):
@@ -106,58 +103,8 @@ class ApprovalDecisionRequest(BaseModel):
     approver: str | None = Field(default=None, max_length=200)
 
 
-class ExpenseReviewResolutionRequest(BaseModel):
-    """Expense-domain approval; separate from generic CONFIRM credentials."""
-
-    model_config = ConfigDict(extra="allow")
-
-    decision: str = Field(min_length=1, max_length=20)
-    comment: str = Field(default="", max_length=2000)
-    claim_id: str = Field(min_length=1, max_length=200)
-    expected_version: int = Field(ge=1)
-    decision_hash: str = Field(min_length=10, max_length=200)
-    approver_id: str = Field(min_length=1, max_length=200)
-    idempotency_key: str | None = Field(default=None, max_length=300)
-
-
-class ExpenseClaimCreateRequest(BaseModel):
-    """Formal Claim draft payload; extra fields remain domain-owned."""
-
-    model_config = ConfigDict(extra="allow")
-
-
-class ExpenseClaimUpdateRequest(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    expected_version: int = Field(ge=1)
-
-
-class ExpenseClaimSubmitRequest(BaseModel):
-    expected_version: int = Field(ge=1)
-
-
 def _request_id(value: str | None) -> str:
     return value or str(uuid.uuid4())
-
-
-def _claim_http_error(code: str, message: str, request_id: str, status_code: int):
-    # Missing and unauthorized Claims must have the same public representation.
-    if status_code == 404:
-        code, message = "not_found", "expense claim not found"
-    return error_response(code, message, request_id, status_code)
-
-
-def _expense_store():
-    from react_agent.apps.expense.store import ExpenseClaimStore
-    from react_agent.server.expense_cases import server_routing
-
-    url = os.environ.get("REACT_AGENT_DATABASE_URL") or os.environ.get("REACT_AGENT_POSTGRES_URL") or ""
-    with _EXPENSE_STORE_LOCK:
-        if url not in _EXPENSE_STORES:
-            store = ExpenseClaimStore(url or None)
-            store.enable_handoff(server_routing())
-            _EXPENSE_STORES[url] = store
-        return _EXPENSE_STORES[url]
 
 
 def _task_payload(record: Any, request_id: str) -> dict[str, Any]:
@@ -355,10 +302,6 @@ def create_app(
         version=package_version(),
         lifespan=lifespan,
     )
-    from react_agent.server.expense_cases import register_case_routes
-
-    register_case_routes(api, _expense_store)
-
     @api.middleware("http")
     async def request_guard(request: Request, call_next):
         request_id = _request_id(request.headers.get("X-Request-Id"))
@@ -372,10 +315,7 @@ def create_app(
                 421,
             )
             return JSONResponse(payload, status_code=status)
-        # Only these data-free shells are public, so a normal browser can enter a
-        # Bearer credential. Claim/case APIs still use the shared auth guard.
-        public_expense_shell = request.method == "GET" and request.url.path in {"/expense", "/expense/ops"}
-        if not public_expense_shell and not _authorized(request):
+        if not _authorized(request):
             status, payload = error_response(
                 "unauthorized", "missing or invalid credentials", request_id, 401
             )
@@ -417,14 +357,6 @@ def create_app(
     @api.get("/v1/ui", response_class=Response)
     async def ui() -> Response:
         return Response(docs_troubleshoot_ui_html(), media_type="text/html")
-
-    @api.get("/expense", response_class=Response)
-    async def expense_ui() -> Response:
-        return Response(expense_form_ui_html(), media_type="text/html", headers={"Cache-Control": "no-store"})
-
-    @api.get("/expense/ops", response_class=Response)
-    async def expense_ops_ui() -> Response:
-        return Response(expense_ops_ui_html(), media_type="text/html", headers={"Cache-Control": "no-store"})
 
     @api.get("/health")
     @api.get("/v1/health")
@@ -899,180 +831,6 @@ def create_app(
             payload["detail"] = record
             return JSONResponse(payload, status_code=status)
         return JSONResponse({"request_id": request_id, "approval": record})
-
-    @api.get("/v1/expense/reviews")
-    async def expense_reviews(
-        x_request_id: str | None = Header(default=None),
-    ) -> dict[str, Any]:
-        from react_agent.apps.expense.review import list_reviews
-
-        try:
-            store = _expense_store()
-        except ValueError:
-            store = None
-        return {"request_id": _request_id(x_request_id), "reviews": await run_in_threadpool(list_reviews, store)}
-
-    @api.post("/v1/expense/reviews/{approval_id}/resolve")
-    async def resolve_expense_review(
-        approval_id: str,
-        request: ExpenseReviewResolutionRequest,
-        x_request_id: str | None = Header(default=None),
-        idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
-        approval_credential: str | None = Header(default=None, alias="X-Approval-Credential"),
-    ) -> JSONResponse:
-        from react_agent.apps.expense.review import ReviewError, resolve_review
-
-        request_id = _request_id(x_request_id)
-        def execute_resolution() -> dict[str, Any]:
-            from react_agent.safety.permission_gate import set_approval_credential
-
-            # The Expense approval record remains the business record. This
-            # optional generic credential only satisfies the shared CONFIRM gate.
-            set_approval_credential(approval_credential or "")
-            try:
-                store = _expense_store()
-            except ValueError:
-                store = None
-            return resolve_review(
-                approval_id,
-                decision=request.decision,
-                approver_id=request.approver_id,
-                claim_id=request.claim_id,
-                expected_version=request.expected_version,
-                decision_hash=request.decision_hash,
-                request_id=request_id,
-                idempotency_key=request.idempotency_key or idempotency_header or "",
-                comment=request.comment,
-                store=store,
-            )
-        try:
-            result = await run_in_threadpool(
-                execute_resolution,
-            )
-        except ReviewError as exc:
-            status, payload = error_response(exc.code, str(exc), request_id, exc.status_code)
-            payload["error"]["details"] = exc.details
-            return JSONResponse(payload, status_code=status)
-        return JSONResponse({"request_id": request_id, "review": result})
-
-    @api.post("/v1/expense/claims", status_code=201)
-    async def create_expense_claim(
-        request: ExpenseClaimCreateRequest,
-        x_request_id: str | None = Header(default=None),
-        actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
-        idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
-    ) -> JSONResponse:
-        request_id = _request_id(x_request_id)
-        if not actor_id or not actor_id.strip():
-            status, payload = _claim_http_error("forbidden_claim_access", "X-Actor-Id is required", request_id, 403)
-            return JSONResponse(payload, status_code=status)
-        if not idempotency_header or not idempotency_header.strip():
-            status, payload = _claim_http_error("invalid_request", "Idempotency-Key is required", request_id, 400)
-            return JSONResponse(payload, status_code=status)
-        from react_agent.apps.expense.service import create_claim
-        from react_agent.apps.expense.store import ExpenseStoreError
-
-        try:
-            store = _expense_store()
-            result = await run_in_threadpool(create_claim, store, request.model_dump(exclude_none=True), actor_id=actor_id.strip(), request_id=request_id, idempotency_key=idempotency_header.strip())
-        except (ExpenseStoreError, ValueError) as exc:
-            code = getattr(exc, "code", "storage_unavailable")
-            status_code = getattr(exc, "status_code", 503 if isinstance(exc, ValueError) else 409)
-            status, payload = _claim_http_error(code, str(exc), request_id, status_code)
-            return JSONResponse(payload, status_code=status)
-        return JSONResponse({"request_id": request_id, **result}, status_code=201 if not result.get("idempotent_replay") else 200)
-
-    @api.get("/v1/expense/claims/{claim_id}")
-    async def get_expense_claim(
-        claim_id: str,
-        x_request_id: str | None = Header(default=None),
-        actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
-    ) -> JSONResponse:
-        request_id = _request_id(x_request_id)
-        if not actor_id or not actor_id.strip():
-            status, payload = _claim_http_error("forbidden_claim_access", "X-Actor-Id is required", request_id, 403)
-            return JSONResponse(payload, status_code=status)
-        from react_agent.apps.expense.service import get_claim
-        from react_agent.apps.expense.store import ExpenseStoreError
-
-        try:
-            result = await run_in_threadpool(get_claim, _expense_store(), claim_id, actor_id=actor_id.strip())
-        except (ExpenseStoreError, ValueError) as exc:
-            status, payload = _claim_http_error(getattr(exc, "code", "storage_unavailable"), str(exc), request_id, getattr(exc, "status_code", 503 if isinstance(exc, ValueError) else 409))
-            return JSONResponse(payload, status_code=status)
-        return JSONResponse({"request_id": request_id, **result})
-
-    @api.patch("/v1/expense/claims/{claim_id}")
-    async def update_expense_claim(
-        claim_id: str,
-        request: ExpenseClaimUpdateRequest,
-        x_request_id: str | None = Header(default=None),
-        actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
-        idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
-    ) -> JSONResponse:
-        request_id = _request_id(x_request_id)
-        if not actor_id or not actor_id.strip():
-            status, payload = _claim_http_error("forbidden_claim_access", "X-Actor-Id is required", request_id, 403)
-            return JSONResponse(payload, status_code=status)
-        if not idempotency_header or not idempotency_header.strip():
-            status, payload = _claim_http_error("invalid_request", "Idempotency-Key is required", request_id, 400)
-            return JSONResponse(payload, status_code=status)
-        from react_agent.apps.expense.service import update_claim
-        from react_agent.apps.expense.store import ExpenseStoreError
-
-        patch = request.model_dump(exclude_none=True)
-        expected_version = int(patch.pop("expected_version"))
-        try:
-            result = await run_in_threadpool(update_claim, _expense_store(), claim_id, patch, actor_id=actor_id.strip(), expected_version=expected_version, request_id=request_id, idempotency_key=idempotency_header.strip())
-        except (ExpenseStoreError, ValueError) as exc:
-            status, payload = _claim_http_error(getattr(exc, "code", "storage_unavailable"), str(exc), request_id, getattr(exc, "status_code", 503 if isinstance(exc, ValueError) else 409))
-            return JSONResponse(payload, status_code=status)
-        return JSONResponse({"request_id": request_id, **result})
-
-    @api.post("/v1/expense/claims/{claim_id}/submit")
-    async def submit_expense_claim(
-        claim_id: str,
-        request: ExpenseClaimSubmitRequest,
-        x_request_id: str | None = Header(default=None),
-        actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
-        idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
-    ) -> JSONResponse:
-        request_id = _request_id(x_request_id)
-        if not actor_id or not actor_id.strip():
-            status, payload = _claim_http_error("forbidden_claim_access", "X-Actor-Id is required", request_id, 403)
-            return JSONResponse(payload, status_code=status)
-        if not idempotency_header or not idempotency_header.strip():
-            status, payload = _claim_http_error("invalid_request", "Idempotency-Key is required", request_id, 400)
-            return JSONResponse(payload, status_code=status)
-        from react_agent.apps.expense.service import submit_claim
-        from react_agent.apps.expense.store import ExpenseStoreError
-
-        try:
-            result = await run_in_threadpool(submit_claim, _expense_store(), claim_id, actor_id=actor_id.strip(), expected_version=request.expected_version, request_id=request_id, idempotency_key=idempotency_header.strip())
-        except (ExpenseStoreError, ValueError, RuntimeError) as exc:
-            status, payload = _claim_http_error(getattr(exc, "code", "workflow_failed"), str(exc), request_id, getattr(exc, "status_code", 503 if isinstance(exc, ValueError) else 409))
-            return JSONResponse(payload, status_code=status)
-        return JSONResponse({"request_id": request_id, **result})
-
-    @api.get("/v1/expense/claims/{claim_id}/events")
-    async def expense_claim_events(
-        claim_id: str,
-        x_request_id: str | None = Header(default=None),
-        actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
-    ) -> JSONResponse:
-        request_id = _request_id(x_request_id)
-        if not actor_id or not actor_id.strip():
-            status, payload = _claim_http_error("forbidden_claim_access", "X-Actor-Id is required", request_id, 403)
-            return JSONResponse(payload, status_code=status)
-        from react_agent.apps.expense.service import list_events
-        from react_agent.apps.expense.store import ExpenseStoreError
-
-        try:
-            events = await run_in_threadpool(list_events, _expense_store(), claim_id, actor_id=actor_id.strip())
-        except (ExpenseStoreError, ValueError) as exc:
-            status, payload = _claim_http_error(getattr(exc, "code", "storage_unavailable"), str(exc), request_id, getattr(exc, "status_code", 503 if isinstance(exc, ValueError) else 409))
-            return JSONResponse(payload, status_code=status)
-        return JSONResponse({"request_id": request_id, "claim_id": claim_id, "events": events})
 
     @api.post("/v1/tasks", response_model=TaskResponse, status_code=202)
     async def submit_task(

@@ -2,9 +2,7 @@
 
 ## 产品定位与边界
 
-对外产品名是企业内部智能工作助手（work-assistant），仓库名与英文工作名统一为 work-assistant。当前办公场景为个人知识库与文档 Agent 工作区，以及报销办理（expense）。
-
-2026-11-16：报销办理 S0–S8 工程原型验收已收口，不再新增验收切片。本轮只统一仓库与工作名并维护必要引用；Python 包、命令、环境变量和 schema ID 保持兼容，不改评测仓。
+对外产品名是企业内部智能工作助手（work-assistant），仓库名与英文工作名统一为 work-assistant。当前办公场景为个人知识库与文档 Agent 工作区。
 
 2026-11-16：已放弃发布门槛「3 个项目、30 条真实任务、10 条独立 held-out」。不再把补齐跨仓账本 golden、补齐 held-out，或把这条门槛当作当前 P0 或下一阶段必做事。现有离线评测、golden/故障/生产盲测入口、轨迹与质量配件闭环保留为原型评估证据和验收附录。这条门槛会卷到独立质量仓 llm-eval-engine 与 trace-debugger；本仓不再为这两个评测仓规划补齐，也不把它们改写成简历上的第三项。简历简介仍只描述工作助手，库存预占留在另仓。工作助手仍是可部署、可评测的工程原型；放弃该门槛不表示现有评测已达到生产成熟度。
 
@@ -22,17 +20,9 @@
 
 - 当前收口：统一离线验收入口 `scripts/eval/acceptance/run_portfolio_acceptance.py` 与跨仓证据账本已落地，现有离线验收保留为原型证据。「3 个项目、30 条真实任务、10 条独立 held-out」发布门槛已放弃，不再作为未完成的发布目标。放弃该门槛后仍不能宣称生产成熟度。
 
-## 报销办理演示
+## 历史原型
 
-`demos/demo_expense_workflow.py` 现在复用正式 `expense_claim_review@1` Workflow，按“政策检索 → 结构化表单校验 → 规则决策 → `route_review` 分拣 → 必要时 `resolve_review` 人工复核 → 审计记录 → 轨迹落盘与 replay”运行。正常单、硬拒绝和币种不在政策范围的人工复核单都会打印 `claim_valid`、政策版本、决策码、审批记录、审计记录、轨迹路径和回放结果。正式 Claim、版本、审批和事件由 SQL store 持久化，PostgreSQL 重启 smoke 可复核同一业务终态。
-
-Expense 复核服务目前是可部署原型：`route_review` 只能创建 `under_review` / `escalated` 非终态或自动拒绝，`resolve_review` 才能在权限闸门、单据版本和 `decision_hash` 校验通过后写入批准、拒绝或升级结果。Claim/版本/审批/事件可从 PostgreSQL 重启后恢复，HTTP 入口为 `POST /v1/expense/reviews/{approval_id}/resolve`；通用 `/v1/approvals` 仍只是 CONFIRM 凭据兼容接口。held-out / golden 结果继续只作验收附录，不作为应用主叙事；这不构成生产 SLA、多租户或真实付款能力声明。
-
-S6 新增 `/v1/expense/cases` 和 `/v1/expense/queues`：受控 reason 在正式 submit / route_review 事务内自动建单，工单可经 HTTP 认领、转派、升级、补料恢复和绑定既有审批 resolve。角色/队列由服务端配置构造，客户端不能指定处理人；缺少合法审批不能改变 Claim 终态，越权以 `case_not_found` 隐藏。旧 S5 自由文本 reason 保留 hash 并明确 blocked，不宣称所有旧决策均可自动建单。验收与范围见 [S6 HTTP handoff](specs/expense/evidence/s6-http-handoff.md)，权威进度见 [Expense 路线图](specs/expense/roadmap-spec.md)。本地通知 accepted 不表示真实送达、用户已读或已批准。
-
-S7 已 complete：独立 `/expense` 申请人表单（含同一单 case 时间线）与 `/expense/ops` 待审列表/审批台，只接线既有 Claim/cases/queues/resolve；Bearer 与 `X-Actor-Id` 沿用原型身份，CaseActor 由服务端构造。列表仅有权队列，越权统一 `case_not_found`；批准/拒绝绑定合法审批、版本与 hash，无审批只能结束人工作业。浏览器 smoke 见 [第一刀](specs/expense/evidence/s7-claim-form.md) 与 [运营视图](specs/expense/evidence/s7-ops-views.md)。
-
-S8 已 **complete（原型验收）**，见 [最终汇总](specs/expense/evidence/s8-final-acceptance.md)（索引第一刀 [smoke](specs/expense/evidence/s8-acceptance-aggregate.md)、第二刀 [candidate](specs/expense/evidence/s8-candidate-eval.md)、第三刀 [Postgres 重启](specs/expense/evidence/s8-postgres-restart.md)）。这是原型验收完成，**不是可以发布到生产**。JEV 未评估；真实邮件/IM、后台常驻调度、Go 重写和 react_loop 继续冻结。关工单或本地通知成功仍不等于批准报销。
+报销原型的代码、演示和 S0–S8 验收材料归档于移除前的版本。[报销原型验收记录](https://github.com/weihuaguo270-ops/work-assistant/blob/e6a0869833bade1ccc3b7dcdcde22dc84a3b0373/docs/specs/expense/evidence/s8-final-acceptance.md)
 
 - 默认入口的安全防线修复（2026-09-30）：容器默认入口是 `react-agent-api`（FastAPI 面），但它读的是从未被文档记录的 `REACT_AGENT_API_KEY`——#97 已把 `DEPLOY.md` 的过时变量名改成 `REACT_AGENT_AUTH_TOKEN`，却漏改了 `fastapi_app` 的读取处，于是**按文档配置等于没配**（鉴权 fail-open），且该面完全没有 Host 头校验，DNS rebinding 防线与 `REACT_AGENT_REQUIRE_HOST_ALLOWLIST=1` 的启动期 fail-closed 都只在 stdlib 面成立。现抽出 `server/auth.py` 的 header 版判据供两面共用（`REACT_AGENT_API_KEY` 保留为 legacy 别名、AUTH_TOKEN 优先），`request_guard` 改为「Host 先于鉴权」并把保护范围对齐文档（除探针外全部），`main()` 补启动期校验与未鉴权暴露告警。配置发现性同步补齐：`.env.example` 增加「服务鉴权与网络暴露」段，`docker-compose.yml` 把两个变量由注释改为直通——此前在 `.env` 里填 token 根本进不了容器。见 [#100](https://github.com/weihuaguo270-ops/react-agent/pull/100)。
 

@@ -147,17 +147,6 @@ docs/specs/harness/evidence/phase4-completion.md
   - 🔄 Phase 5: In Progress (兼容期迁移，22个导入站点待迁移)
 - **验收证据**: [`harness/evidence/`](harness/evidence/)
 
-### Expense - Expense 工作流与决策
-- **规格**: 
-  - [`expense/workflow-decision-spec.md`](expense/workflow-decision-spec.md)
-  - [`expense/form-workflow-spec.md`](expense/form-workflow-spec.md)
-  - [`expense/policy-boundary-spec.md`](expense/policy-boundary-spec.md)
-- **代码**: `src/react_agent/apps/expense/` (8个Python文件)
-- **测试**: `tests/apps/expense/` (8个测试文件)
-- **状态**: Hold (等待业务确认)
-- **进度**: S1 baseline 已冻结 (2026-10-12)，代码完整但暂停开发
-- **验收证据**: [`expense/evidence/`](expense/evidence/)
-
 ### Redis Task - Redis 任务队列 MVP
 - **规格**: [`redis-task/mvp-spec.md`](redis-task/mvp-spec.md)
 - **代码**: ❌ 未实现
