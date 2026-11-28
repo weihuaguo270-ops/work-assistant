@@ -3,294 +3,6205 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>规范咨询</title>
+<title>个人知识库</title>
 <style>
-:root{--bg:#f4f6f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--accent:#2563eb;--accent-soft:#eff6ff;--green:#16a34a;--green-bg:#f0fdf4;--red:#dc2626;--red-bg:#fef2f2;--amber:#d97706;--amber-bg:#fffbeb;--radius:10px}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
-.wrap{max-width:1200px;margin:0 auto;padding:20px}
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}
-.brand h1{font-size:20px;font-weight:700}
-.brand p{color:var(--muted);font-size:12px;margin-top:4px;max-width:640px;line-height:1.5}
-.badges{display:flex;gap:8px;flex-wrap:wrap}
-.badge{font-size:11px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid #bfdbfe}
-.grid{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
-.panel h2{font-size:13px;font-weight:700;margin-bottom:10px}
-label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
-textarea,input,select{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;font:inherit;background:#fff}
-textarea{min-height:88px;resize:vertical;font-family:inherit}
-textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:72px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-button{border:none;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
-.btn-primary{background:var(--accent);color:#fff}
-.btn-primary:hover{filter:brightness(.95)}
-.btn-secondary{background:#fff;border:1px solid var(--border);color:var(--text)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.chip{font-size:11px;padding:5px 10px;border-radius:999px;background:#f8fafc;border:1px solid var(--border);cursor:pointer}
-.chip:hover{border-color:var(--accent);color:var(--accent)}
-.status{display:none;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:12px}
-.status.refused{display:block;background:var(--red-bg);border:1px solid #fecaca;color:#991b1b}
-.status.answered{display:block;background:var(--green-bg);border:1px solid #bbf7d0;color:#166534}
-.answer{white-space:pre-wrap;line-height:1.65;font-size:13px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:12px;min-height:120px}
-.meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin:10px 0}
-.cite-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.cite{padding:6px 10px;border-radius:8px;background:var(--accent-soft);border:1px solid #bfdbfe;font-size:12px}
-.section{margin-top:14px}
-.section-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
-.card{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fff}
-.card h3{font-size:13px;margin-bottom:6px}
-.card .sub{font-size:11px;color:var(--muted)}
-.tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;margin-right:4px}
-.tag-high{background:#fee2e2;color:#991b1b}
-.tag-med{background:var(--amber-bg);color:#92400e}
-.tag-low{background:#f1f5f9;color:#475569}
-.list{margin:6px 0 0 18px;font-size:12px;line-height:1.6}
-.empty{color:var(--muted);font-size:12px;padding:12px;border:1px dashed var(--border);border-radius:8px;text-align:center}
-.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
-.flow-step{background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;font-size:11px;color:var(--muted)}
-.flow-step strong{display:block;color:var(--text);font-size:12px;margin-bottom:4px}
-.flow-step.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-details{margin-top:8px}
-summary{cursor:pointer;color:var(--muted);font-size:12px}
+:root {
+  --bg: #f3f5f7;
+  --sidebar: #f7f8fa;
+  --canvas: #fcfcfd;
+  --panel: #ffffff;
+  --border: #ccd3db;
+  --border-light: #e0e5eb;
+  --text: #232a32;
+  --muted: #586473;
+  --link: #205baa;
+  --hover: #edf0f4;
+  --active: #eaf1fa;
+  --accent-border: #b9cee8;
+  --shadow-sm: 0 1px 2px rgba(25, 38, 52, 0.08);
+  --shadow-md: 0 2px 5px rgba(25, 38, 52, 0.07), 0 8px 24px rgba(25, 38, 52, 0.09);
+  --error-bg: #fef5f5;
+  --error-border: #e8c5c5;
+  --error-text: #8b3a3a;
+  --warn-bg: #fef8f0;
+  --warn-border: #e5d5b8;
+  --warn-text: #7a5e2f;
+  --success-bg: #f0f5f0;
+  --success-border: #c3d8c3;
+  --success-text: #3a6b3a;
+
+  /* Column widths */
+  --left-width: 220px;
+  --resizer-width: 5px;
+  --min-library-width: 510px;
+  --min-chat-width: 360px;
+  --chat-measure: 680px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+
+/* ===== Views ===== */
+.view {
+  display: none;
+}
+
+.view.active {
+  display: block;
+}
+
+/* ===== Identity View ===== */
+.identity-container {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: clamp(32px, 10vh, 96px) 20px 24px;
+}
+
+.identity-header {
+  margin-bottom: 20px;
+}
+
+.identity-header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.identity-header p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.identity-panel {
+  max-width: 420px;
+  margin: 0 auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+}
+
+.identity-panel h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.identity-panel label {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.identity-panel input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+  margin-bottom: 8px;
+}
+
+.identity-panel input:focus {
+  outline: none;
+  border-color: var(--link);
+  box-shadow: 0 0 0 2px var(--active);
+}
+
+.identity-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.identity-error {
+  display: none;
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: 5px;
+  color: var(--error-text);
+  padding: 10px 12px;
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+
+.identity-error.show {
+  display: block;
+}
+
+.btn {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--text);
+  transition: background 0.15s;
+}
+
+.btn-primary {
+  background: var(--text);
+  color: var(--panel);
+  border-color: var(--text);
+  width: 100%;
+  font-weight: 500;
+}
+
+.btn-primary:hover {
+  background: #374151;
+}
+
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ===== Workspace View ===== */
+.workspace-container {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+
+/* Banner */
+.banner {
+  display: none;
+  padding: 10px 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.banner.show {
+  display: block;
+}
+
+.workspace-main {
+  display: grid;
+  grid-template-columns: clamp(232px, 22vw, 312px) 0px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace-main > .document-workspace {
+  border-right: 1px solid var(--border-light);
+}
+
+@media (min-width: 901px) {
+  .workspace-main:has(.reader-open) {
+    grid-template-columns: minmax(0, 1fr) var(--resizer-width)
+      clamp(var(--min-chat-width), var(--right-width, 36vw), calc(100% - var(--min-library-width) - var(--resizer-width)));
+  }
+
+  .workspace-main:not(:has(.reader-open)) > #resizer-right {
+    visibility: hidden;
+  }
+}
+
+.document-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0px minmax(0, 0px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.document-workspace.reader-open {
+  grid-template-columns: minmax(0, 1fr) var(--resizer-width)
+    minmax(0, calc(100% - min(var(--left-width), 42%) - var(--resizer-width)));
+}
+
+.resizer {
+  background: var(--border-light);
+  cursor: col-resize;
+  position: relative;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.resizer::before {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  background: var(--border);
+}
+
+.resizer:hover,
+.resizer.resizing,
+.resizer:focus-visible {
+  background: var(--accent-border);
+}
+
+/* Mobile tabs */
+.workspace-tabs {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .workspace-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resizer {
+    display: none;
+  }
+
+  .workspace-tabs {
+    display: flex;
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+
+  .tab-btn.active {
+    color: var(--link);
+    border-bottom-color: var(--link);
+    font-weight: 600;
+  }
+
+  .workspace-main[data-tab="chat"] .document-workspace,
+  .workspace-main:not([data-tab="chat"]) .chat-panel,
+  .workspace-main[data-tab="detail"] .docs-panel,
+  .workspace-main:not([data-tab="detail"]) .detail-panel {
+    display: none;
+  }
+
+  .document-workspace,
+  .document-workspace.reader-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Left: Documents List */
+.docs-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--sidebar);
+}
+
+.docs-header {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.docs-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.docs-search {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.docs-search:focus {
+  outline: none;
+  border-color: var(--link);
+  box-shadow: 0 0 0 2px var(--active);
+}
+
+.docs-filter-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 16px 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.docs-filter-bar.show {
+  display: flex;
+}
+
+.docs-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: var(--active);
+  color: var(--text);
+  max-width: 100%;
+}
+
+.docs-filter-clear {
+  border: none;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.docs-filter-clear:hover {
+  text-decoration: underline;
+}
+
+.doc-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.doc-tag {
+  border: none;
+  background: var(--hover);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-tag:hover {
+  color: var(--text);
+  background: var(--active);
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+
+.detail-tag {
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--hover);
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+
+.tag-edit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tag-edit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--hover);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.tag-edit-chip button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+  line-height: 1;
+}
+
+.tag-edit-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tag-edit-input-row input {
+  flex: 1;
+}
+
+.docs-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.docs-count {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.docs-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-import {
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn-import:hover {
+  background: var(--hover);
+}
+
+.btn-import:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn-icon {
+  background: transparent;
+  border: none;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--muted);
+  transition: color 0.15s;
+  border-radius: 5px;
+}
+
+.btn-icon:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.docs-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.doc-item {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  margin-bottom: 3px;
+}
+
+.doc-item:hover {
+  background: var(--hover);
+}
+
+.doc-item.active {
+  background: var(--active);
+  border-color: var(--accent-border);
+}
+
+.doc-open {
+  display: block;
+  width: 100%;
+  padding: 9px 10px 3px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.doc-context-menu {
+  position: fixed;
+  z-index: 1100;
+  min-width: 112px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+}
+
+.doc-context-menu button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--error-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.doc-context-menu button:hover,
+.doc-context-menu button:focus-visible {
+  background: var(--error-bg);
+}
+
+.doc-item .doc-item-tags {
+  padding: 0 10px 8px;
+  margin-top: 0;
+}
+
+.doc-item-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-item-meta {
+  display: block;
+  margin: 0 10px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-item-meta a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.docs-empty {
+  padding: 18px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.docs-status {
+  padding: 10px 16px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border-light);
+  display: none;
+}
+
+.docs-status.show {
+  display: block;
+}
+
+.docs-status.success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.docs-status.error {
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.docs-status.loading {
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.docs-import-result {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 12px;
+}
+
+.docs-import-result summary {
+  cursor: pointer;
+}
+
+.docs-import-result ul {
+  max-height: 9rem;
+  overflow-y: auto;
+  padding: 4px 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+/* Middle: Reading Area */
+.detail-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--panel);
+  visibility: hidden;
+}
+
+.reader-open .detail-panel {
+  visibility: visible;
+  animation: reader-enter 180ms ease-out;
+}
+
+.detail-toolbar {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 49px;
+  background: var(--canvas);
+}
+
+.detail-toolbar-left, .detail-toolbar-right {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-toolbar {
+  background: transparent;
+  border: none;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+  border-radius: 5px;
+}
+
+.btn-toolbar:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px clamp(16px, 3.5vw, 56px);
+  line-height: 1.7;
+}
+
+.detail-body > .article-header,
+.detail-body > .article-content {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+@keyframes reader-enter {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-open .detail-panel {
+    animation: none;
+  }
+}
+
+.article-header {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.article-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.article-lead {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.article-meta {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.article-meta a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.article-meta a:hover {
+  text-decoration: underline;
+}
+
+.article-content {
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.article-content h1,
+.article-content h2,
+.article-content h3 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+
+.article-content h1 { font-size: 1.5em; }
+.article-content h2 { font-size: 1.3em; }
+.article-content h3 { font-size: 1.1em; }
+
+.article-content p {
+  margin-bottom: 1em;
+}
+
+.article-content ul,
+.article-content ol {
+  margin-bottom: 1em;
+  padding-left: 2em;
+}
+
+.article-content li {
+  margin-bottom: 0.3em;
+}
+
+.article-content pre {
+  background: #f7f6f5;
+  border: 1px solid var(--border-light);
+  border-radius: 5px;
+  padding: 12px;
+  overflow-x: auto;
+  margin-bottom: 1em;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.article-content code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.9em;
+  background: #f7f6f5;
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+
+.article-content pre code {
+  background: none;
+  padding: 0;
+}
+
+.article-content blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 1em;
+  margin-bottom: 1em;
+  color: var(--muted);
+}
+
+.article-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1em;
+}
+
+.article-content th,
+.article-content td {
+  border: 1px solid var(--border-light);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.article-content th {
+  background: var(--hover);
+  font-weight: 600;
+}
+
+.detail-edit {
+  padding: 32px 48px;
+}
+
+.detail-edit label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  margin-top: 16px;
+}
+
+.detail-edit label:first-of-type {
+  margin-top: 0;
+}
+
+.detail-edit input,
+.detail-edit textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+}
+
+.detail-edit textarea {
+  min-height: 200px;
+  resize: vertical;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.detail-edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.btn-sm {
+  padding: 7px 12px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-sm:hover {
+  background: var(--hover);
+}
+
+.btn-sm.primary {
+  background: var(--text);
+  color: var(--panel);
+  border-color: var(--text);
+}
+
+.btn-sm.primary:hover {
+  background: #374151;
+}
+
+/* Right: Chat Panel */
+.chat-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--panel);
+  container: agent-panel / inline-size;
+}
+
+.chat-conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.chat-sidebar {
+  display: flex;
+  flex: 0 0 clamp(154px, 26%, 218px);
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border-light);
+  background: var(--sidebar);
+}
+
+.chat-header {
+  min-height: 49px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.chat-title {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 49px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.chat-header-btn {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.chat-header-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.chat-session-list {
+  flex: 1;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.chat-sidebar-toggle {
+  display: none;
+}
+
+.chat-history-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 8px;
+  border-radius: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.chat-history-item:hover {
+  background: var(--hover);
+}
+
+.chat-history-item.active {
+  background: var(--active);
+  border-color: var(--accent-border);
+  font-weight: 600;
+}
+
+.chat-history-empty {
+  padding: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@container agent-panel (width < 560px) {
+  .chat-sidebar-toggle {
+    display: inline-block;
+  }
+
+  .chat-sidebar {
+    display: none;
+    position: absolute;
+    z-index: 10;
+    inset: 49px auto 0 0;
+    width: min(76%, 260px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .chat-panel.history-open .chat-sidebar {
+    display: flex;
+  }
+}
+
+.banner.prefs-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+/* Runtime info button and menu */
+.chat-runtime-button-wrapper {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+
+/* Capsule footer summary: layout budget only; text is shortened in JS. */
+.chat-runtime-summary-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  transition: color 0.15s, opacity 0.15s;
+  white-space: nowrap;
+  /* Wide enough for DeepSeek-V4.1-Flash (+ optional 思考 short); JS still truncates. */
+  max-width: min(320px, 48vw);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.4;
+  /* Do not ellipsis the whole button — caret must stay intact. */
+  overflow: hidden;
+}
+
+.chat-runtime-summary-btn:hover {
+  color: var(--text);
+  opacity: 0.8;
+}
+
+.chat-runtime-summary-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.chat-runtime-dropdown-caret {
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.chat-runtime-summary-btn.is-unavailable {
+  max-width: none;
+}
+
+.chat-runtime-menu-section {
+  padding: 4px 12px 2px;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.chat-runtime-menu-item.selected {
+  background: var(--active);
+}
+
+.chat-runtime-menu-item.selected .chat-runtime-menu-item-value::after {
+  content: " ✓";
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.chat-runtime-menu-item.thinking-level,
+.chat-runtime-menu-item.model-choice {
+  justify-content: flex-start;
+}
+
+.chat-runtime-menu-item.thinking-level .chat-runtime-menu-item-value,
+.chat-runtime-menu-item.model-choice .chat-runtime-menu-item-value {
+  text-align: left;
+  max-width: none;
+}
+
+.chat-runtime-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 0;
+  min-width: 180px;
+  max-width: 240px;
+  font-size: 11px;
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  z-index: 1000;
+}
+
+.chat-runtime-menu.hidden {
+  display: none;
+}
+
+.chat-runtime-menu-item {
+  padding: 0 12px;
+  height: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: default;
+  gap: 8px;
+}
+
+.chat-runtime-menu-item-label {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+
+.chat-runtime-menu-item-value {
+  color: var(--text);
+  font-weight: 500;
+  text-align: right;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+}
+
+.chat-runtime-menu-item.clickable {
+  cursor: pointer;
+}
+
+.chat-runtime-menu-item.clickable:hover {
+  background: var(--hover);
+}
+
+.chat-runtime-menu-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 4px 0;
+}
+
+.chat-context {
+  display: none;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--sidebar);
+}
+
+.chat-context.show {
+  display: block;
+}
+
+.chat-context-label {
+  margin-bottom: 4px;
+  font-size: 10px;
+}
+
+.chat-context-title {
+  color: var(--text);
+  font-weight: 500;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px max(14px, calc((100% - var(--chat-measure)) / 2));
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-bubble {
+  max-width: 90%;
+  padding: 10px 13px;
+  line-height: 1.6;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border: 1px solid;
+  border-radius: 6px;
+}
+
+.chat-bubble.user {
+  align-self: flex-end;
+  background: var(--active);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+.chat-bubble.assistant {
+  align-self: flex-start;
+  background: #fff;
+  border-color: var(--border-light);
+  color: var(--text);
+}
+
+.chat-bubble.assistant.has-md {
+  white-space: normal;
+}
+
+.chat-bubble.assistant.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+
+.chat-bubble.assistant.error {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error-text);
+}
+
+.chat-bubble.assistant.success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+
+.chat-bubble a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.chat-bubble-body {
+  min-width: 0;
+}
+
+.chat-bubble-body.article-content h1,
+.chat-bubble-body.article-content h2,
+.chat-bubble-body.article-content h3 {
+  margin: 0.45em 0 0.25em;
+}
+
+.chat-bubble-body.article-content h1 { font-size: 1.15em; }
+.chat-bubble-body.article-content h2 { font-size: 1.08em; }
+.chat-bubble-body.article-content h3 { font-size: 1.02em; }
+
+.chat-bubble-body.article-content p {
+  margin: 0.35em 0;
+}
+
+.chat-bubble-body.article-content ul,
+.chat-bubble-body.article-content ol {
+  margin: 0.35em 0;
+  padding-left: 1.3em;
+}
+
+.chat-bubble-body.article-content pre {
+  margin: 0.45em 0;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.chat-bubble-body.article-content table {
+  margin: 0.45em 0;
+  font-size: 12px;
+}
+
+.chat-bubble-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-light);
+}
+
+.chat-copy-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.chat-copy-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+  border-color: #c9c5bf;
+}
+
+.chat-copy-btn.copied {
+  color: var(--success-text);
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.chat-stream-status,
+.chat-tool-activity {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.chat-tool-activity summary {
+  cursor: pointer;
+}
+
+.chat-tool-activity ol {
+  margin: 2px 0 6px;
+  padding-inline-start: 22px;
+}
+
+.chat-stream-status:empty {
+  display: none;
+}
+
+.chat-stream-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--text);
+  opacity: 0.35;
+  animation: chat-cursor-blink 1s steps(1, end) infinite;
+}
+
+@keyframes chat-cursor-blink {
+  0%, 49% { opacity: 0.35; }
+  50%, 100% { opacity: 0; }
+}
+
+.chat-disabled {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.chat-disabled-title {
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.chat-composer {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--chat-measure), calc(100% - 24px));
+  margin: 12px auto;
+  box-shadow: var(--shadow-md);
+}
+
+.chat-composer:focus-within {
+  border-color: var(--link);
+}
+
+.chat-composer textarea {
+  border: none;
+  background: transparent;
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  resize: none;
+  min-height: 60px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.chat-composer textarea::placeholder {
+  color: var(--muted);
+}
+
+.chat-composer textarea:focus {
+  outline: none;
+}
+
+.chat-quote-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hover);
+  font-size: 12px;
+}
+
+.chat-quote-card.hidden {
+  display: none;
+}
+
+.chat-quote-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-quote-card-source {
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+.chat-quote-card-text {
+  color: var(--text);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 4.2em;
+  overflow: hidden;
+}
+
+.chat-quote-card-remove {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+
+.chat-quote-card-remove:hover {
+  color: var(--text);
+}
+
+.quote-float-btn {
+  position: fixed;
+  z-index: 10002;
+  display: none;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.quote-float-btn.visible {
+  display: block;
+}
+
+.chat-bubble[data-message-id] {
+  /* selection target marker for chat quotes */
+}
+
+.chat-bubble-quote {
+  display: block;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-left: 3px solid rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.92;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-bubble.user .chat-bubble-quote {
+  border-left-color: rgba(255, 255, 255, 0.45);
+}
+
+.chat-bubble-quote-source {
+  display: block;
+  font-size: 11px;
+  opacity: 0.75;
+  margin-bottom: 2px;
+}
+
+.chat-composer-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 12px 10px 12px;
+  justify-content: space-between;
+}
+
+.chat-auth-panel {
+  margin: 0 12px 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.chat-auth-panel label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.chat-composer-actions-right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ctx-meter-wrap {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.ctx-meter-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  transition: opacity 0.15s;
+  border-radius: 0;
+  white-space: normal;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.ctx-meter-btn:hover {
+  opacity: 0.7;
+}
+
+.ctx-meter-btn.is-empty {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.ctx-meter-ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ctx-meter-menu {
+  box-sizing: border-box;
+  position: fixed;
+  background: #1a1816;
+  color: #fff;
+  border-radius: 6px;
+  padding: 12px;
+  width: max-content;
+  max-width: min(220px, var(--ctx-visible-width, 100vw));
+  min-width: min(160px, var(--ctx-visible-width, 100vw));
+  max-height: var(--ctx-visible-height, 100vh);
+  overflow: auto;
+  font-size: 11px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  z-index: 10001;
+  white-space: normal;
+  display: none;
+}
+
+.ctx-meter-menu.visible {
+  display: block;
+}
+
+.ctx-meter-menu.hidden {
+  display: none;
+}
+
+.ctx-meter-row {
+  padding: 2px 0;
+  display: block;
+}
+
+.ctx-meter-row-label {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 4px;
+}
+
+.ctx-meter-row-value {
+  color: #fff;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-word;
+  margin-bottom: 2px;
+}
+
+.chat-runtime-button-wrapper {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.btn-send-capsule {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--panel);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, opacity 0.15s;
+  flex-shrink: 0;
+  padding: 0;
+  font-weight: 600;
+}
+
+.btn-send-capsule:hover {
+  opacity: 0.8;
+}
+
+.btn-send-capsule:active {
+  background: #374151;
+}
+
+.btn-send-capsule:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Identity info in footer */
+.workspace-footer {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--sidebar);
+}
+
+.footer-left {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.footer-actor {
+  color: var(--text);
+}
+
+.footer-link {
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.workspace-topbar {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  z-index: 1;
+}
+
+.workspace-topbar h1 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.footer-link:hover {
+  color: var(--text);
+}
+
+/* Utility */
+.hidden {
+  display: none !important;
+}
+
+.loading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* File input hidden */
+.docs-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ===== Version Control UI Styles ===== */
+
+/* Conflict Resolution */
+.detail-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.conflict-banner {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 6px;
+  color: var(--warn-text);
+}
+
+.conflict-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.conflict-message {
+  flex: 1;
+}
+
+.conflict-message strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.conflict-message p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.conflict-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.conflict-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.conflict-panel h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+.conflict-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.conflict-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.conflict-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.conflict-value {
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.conflict-value .tag {
+  display: inline-block;
+  padding: 2px 6px;
+  margin-right: 4px;
+  margin-bottom: 4px;
+  background: var(--hover);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.conflict-preview {
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--hover);
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.conflict-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+
+.conflict-actions button {
+  flex: 1;
+}
+
+/* Version History */
+.detail-history {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0;
+  overflow: hidden;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.history-header h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.history-header button {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.history-header button:hover {
+  color: var(--text);
+}
+
+.history-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-item {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.history-item:hover {
+  background: var(--hover);
+}
+
+.history-item.selected {
+  background: var(--active);
+  border-left: 3px solid var(--link);
+  padding-left: 9px;
+}
+
+.history-item.current {
+  background: var(--success-bg);
+  border-left: 3px solid var(--success-text);
+  padding-left: 9px;
+}
+
+.history-item-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.history-revision {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.history-date {
+  flex-shrink: 0;
+}
+
+.history-size {
+  flex-shrink: 0;
+}
+
+.history-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.history-item-summary {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.history-preview-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--border-light);
+}
+
+#history-preview-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.history-preview-detail h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.history-preview-summary {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.history-preview-tags {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.history-preview-tags .tag {
+  display: inline-block;
+  padding: 2px 6px;
+  background: var(--hover);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.history-preview-body {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.history-preview-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.history-preview-actions button {
+  flex: 1;
+}
+
+/* Article header adjustments for version history button */
+.article-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.article-header-top .article-title {
+  flex: 1;
+  min-width: min(100%, 180px);
+}
+
+.article-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="brand">
-      <h1>规范咨询</h1>
-      <p>不是泛聊天：答案必须能引用文档，没依据就拒答。资料源可选<strong>内置演示语料</strong>或<strong>Claude 官方开发者文档</strong>（platform.claude.com，现查现引）；不是企业内部规范库。可附带 HTTP 错误 / 日志 / Trace 作为现场证据。</p>
-    </div>
-    <div class="badges" id="badges">
-      <span class="badge" id="badge-version">v-</span>
-      <span class="badge" id="badge-mode">offline</span>
-      <span class="badge" id="badge-sources">资料源: corpus</span>
-      <span class="badge">引用 / 拒答</span>
-      <span class="badge">diagnosis</span>
-    </div>
-  </header>
 
-  <div class="flow" aria-hidden="true">
-    <div class="flow-step"><strong>现场证据</strong>可选传入</div>
-    <div class="flow-step"><strong>检索</strong>语料命中</div>
-    <div class="flow-step"><strong>合成</strong>句级要点</div>
-    <div class="flow-step active"><strong>策略</strong>引用/拒答</div>
-    <div class="flow-step"><strong>诊断</strong>结构化输出</div>
+<!-- Identity View -->
+<div class="view active" id="view-identity">
+  <div class="identity-container">
+    <div class="identity-header">
+      <h1>个人知识库</h1>
+      <p>请先确认员工身份</p>
+    </div>
+
+    <div class="identity-panel">
+      <h2>确认身份</h2>
+      <label for="actor-input">员工身份</label>
+      <input
+        id="actor-input"
+        type="text"
+        placeholder="工号"
+        autocomplete="off"
+      >
+      <div class="identity-hint">
+        不同工号的文档与会话相互隔离（本机分区，不是登录认证）。
+      </div>
+      <div class="identity-error" id="identity-error"></div>
+      <button class="btn btn-primary" id="identity-confirm">
+        进入
+      </button>
+    </div>
   </div>
+</div>
 
-  <div class="grid">
-    <div class="panel">
-      <h2>提问与现场证据</h2>
-      <div class="chips" id="presets"></div>
-      <label for="docs_sources">资料源</label>
-      <select id="docs_sources">
-        <option value="corpus">内置演示语料（评测默认）</option>
-        <option value="claude_official">Claude 官方文档（platform.claude.com）</option>
-        <option value="corpus,claude_official">内置语料 + Claude 官方文档</option>
-      </select>
-      <label for="question">问题</label>
-      <textarea id="question" placeholder="例如：缺少 Authorization 返回什么？"></textarea>
-      <details>
-        <summary>HTTP 错误 JSON（error_response）</summary>
-        <textarea id="error_response" class="mono" placeholder='{"status":401,"error":{"code":"unauthorized"}}'></textarea>
-      </details>
-      <details>
-        <summary>日志片段（log_excerpt）</summary>
-        <textarea id="log_excerpt" class="mono" placeholder="upstream_timeout trace_id=..."></textarea>
-      </details>
-      <details>
-        <summary>Trace JSON（trace_context）</summary>
-        <textarea id="trace_context" class="mono" placeholder='{"trace_id":"tr-504","spans":[]}'></textarea>
-      </details>
-      <div class="row">
-        <button class="btn-primary" id="ask-btn" onclick="ask()">查询</button>
-        <button class="btn-secondary" onclick="clearForm()">清空</button>
+<!-- Workspace View -->
+<div class="view" id="view-workspace">
+  <div class="workspace-container">
+    <header class="workspace-topbar">
+      <h1>个人知识库</h1>
+    </header>
+    <!-- Banner -->
+    <div class="banner" id="llm-banner">
+      当前未接入对话模型，暂不能通过对话改写或生成文档。仍可加入本地文件。
+    </div>
+    <div class="banner prefs-warn" id="prefs-banner"></div>
+
+    <!-- Mobile Tabs -->
+    <div class="workspace-tabs">
+      <button class="tab-btn active" data-tab="docs" aria-pressed="true">文档</button>
+      <button class="tab-btn" data-tab="detail" aria-pressed="false" hidden>阅读</button>
+      <button class="tab-btn" data-tab="chat" aria-pressed="false">对话</button>
+    </div>
+
+    <div class="workspace-main" data-tab="docs">
+      <section class="document-workspace" aria-label="文档工作区">
+      <!-- Left: Documents List -->
+      <div class="docs-panel">
+        <div class="docs-header">
+          <div class="docs-header-row">
+            <div>
+              <span class="docs-title">文档</span>
+              <span class="docs-count" id="doc-count">(0)</span>
+            </div>
+            <div class="docs-actions">
+              <button type="button" class="btn-import" id="btn-add-doc">导入文件</button>
+              <button type="button" class="btn-import" id="btn-add-folder">导入文件夹</button>
+              <button type="button" class="btn-icon" id="btn-reload-docs" title="刷新文档列表" aria-label="刷新文档列表">⟳</button>
+            </div>
+          </div>
+          <input
+            type="search"
+            class="docs-search"
+            id="docs-search"
+            placeholder="搜索文档…"
+            aria-label="搜索标题、摘要、正文或标签"
+            autocomplete="off"
+          >
+        </div>
+        <div class="docs-filter-bar" id="docs-filter-bar"></div>
+        <div class="docs-status" id="docs-status" role="status"></div>
+        <details class="docs-import-result" id="docs-import-result" hidden>
+          <summary><span id="docs-import-summary" role="status"></span></summary>
+          <ul id="docs-import-files"></ul>
+        </details>
+        <div class="docs-list" id="docs-list">
+          <div class="docs-empty">
+            还没有文档，可以加入本地文件，或在右侧对话中生成。
+          </div>
+        </div>
+      </div>
+
+      <!-- Resizer 1 -->
+      <div class="resizer" id="resizer-left" role="separator" aria-orientation="vertical" aria-label="调整文档列表宽度" tabindex="0" inert></div>
+
+      <!-- Middle: Reading Area -->
+      <div class="detail-panel" inert>
+        <div class="detail-toolbar">
+          <div class="detail-toolbar-left">
+            <button class="btn-toolbar hidden" id="btn-close-detail">← 返回</button>
+          </div>
+          <div class="detail-toolbar-right">
+            <button class="btn-toolbar hidden" id="btn-edit-doc">编辑</button>
+          </div>
+        </div>
+        <div class="detail-body" id="detail-body"></div>
+      </div>
+      </section>
+
+      <!-- Resizer 2 -->
+      <div class="resizer" id="resizer-right" role="separator" aria-orientation="vertical" aria-label="调整对话区宽度" tabindex="0" inert></div>
+
+      <!-- Right: Chat Panel -->
+      <div class="chat-panel">
+        <aside class="chat-sidebar" id="chat-sidebar" aria-label="对话历史">
+          <div class="chat-sidebar-header">
+            <span class="chat-title" id="chat-scope-title">通用会话</span>
+            <button type="button" class="chat-header-btn" id="btn-new-chat" title="新建对话">新建</button>
+          </div>
+          <div class="chat-session-list" id="chat-session-list"></div>
+        </aside>
+        <div class="chat-conversation">
+        <div class="chat-header">
+          <span class="chat-title" id="chat-session-title">对话</span>
+          <button type="button" class="chat-header-btn chat-sidebar-toggle" id="btn-chat-history" aria-controls="chat-sidebar" aria-expanded="false">会话列表</button>
+        </div>
+        <div class="chat-context" id="chat-context"></div>
+        <div class="chat-thread" id="chat-thread">
+        </div>
+        <div class="chat-composer">
+          <div class="chat-quote-card hidden" id="chat-quote-card" aria-live="polite">
+            <div class="chat-quote-card-body">
+              <div class="chat-quote-card-source" id="chat-quote-card-source"></div>
+              <div class="chat-quote-card-text" id="chat-quote-card-text"></div>
+            </div>
+            <button type="button" class="chat-quote-card-remove" id="chat-quote-card-remove" aria-label="移除引用" title="移除引用">×</button>
+          </div>
+          <textarea
+            id="chat-input"
+            aria-label="输入说明，或粘贴链接、正文"
+            placeholder="输入说明，或粘贴链接、正文"
+            rows="2"
+          ></textarea>
+          <div class="chat-auth-panel" id="chat-auth-panel" hidden>
+            <label>
+              <input type="checkbox" id="chat-update-auth-checkbox">
+              <span id="chat-update-auth-label">授权 Agent 更新本文档</span>
+            </label>
+          </div>
+          <div class="chat-auth-panel" id="chat-retry-panel" hidden>
+            <button type="button" class="chat-header-btn" id="btn-retry-chat">恢复上一轮</button>
+            <button type="button" class="chat-header-btn" id="btn-dismiss-chat-retry">放弃重试</button>
+          </div>
+          <div class="chat-composer-actions">
+            <div class="ctx-meter-wrap">
+              <button type="button" class="ctx-meter-btn" id="ctx-meter-btn" title="上下文用量" aria-expanded="false">
+                <svg class="ctx-meter-ring" viewBox="0 0 36 36" width="18" height="18" role="img" aria-label="上下文占用">
+                  <!-- Track background (total window) -->
+                  <circle cx="18" cy="18" r="15" fill="none" stroke="#B8B5AE" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+                  <!-- Used arc (will be updated via stroke-dasharray) -->
+                  <circle id="ctx-meter-arc" cx="18" cy="18" r="15" fill="none" stroke="#45433F" stroke-width="2.5"
+                    stroke-dasharray="0 94.25" stroke-linecap="round" vector-effect="non-scaling-stroke" transform="rotate(-90 18 18)"/>
+                </svg>
+              </button>
+            </div>
+            <div class="chat-composer-actions-right">
+              <div class="chat-runtime-button-wrapper">
+                <button class="chat-runtime-summary-btn" id="chat-runtime-btn" title="运行时信息">
+                  <span class="chat-runtime-summary-text" id="chat-runtime-text">加载中…</span>
+                  <span class="chat-runtime-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="chat-runtime-menu hidden" id="chat-runtime-menu"></div>
+              </div>
+              <button type="button" class="btn-send-capsule" id="btn-send-chat" aria-label="发送" title="发送">↑</button>
+            </div>
+          </div>
+        </div>
+        </div>
       </div>
     </div>
 
-    <div class="panel">
-      <h2>结果 · 证据链</h2>
-      <div class="status" id="status"></div>
-      <div class="meta" id="meta"></div>
-      <div class="section">
-        <div class="section-title">答案</div>
-        <div class="answer" id="answer">输入问题后，这里展示带引用约束的答案，或拒答说明。</div>
+    <!-- Footer with identity info -->
+    <div class="workspace-footer">
+      <div class="footer-left">
+        <span>当前身份：<span class="footer-actor" id="ws-actor-label">—</span></span>
       </div>
-      <div class="section">
-        <div class="section-title">引用来源</div>
-        <div class="cite-list" id="citations"><span class="empty">暂无引用</span></div>
-      </div>
-      <div class="section">
-        <div class="section-title">检索过程</div>
-        <div id="retrieval-process"><div class="empty">启用 Claude 官方文档时，显示索引筛选与拉页步骤</div></div>
-      </div>
-      <div class="section">
-        <div class="section-title">诊断（diagnosis）</div>
-        <div id="diagnosis"><div class="empty">无 diagnosis 或未传入现场证据</div></div>
-      </div>
-      <div class="section">
-        <div class="section-title">Agent 工具步</div>
-        <div id="agent-steps"><div class="empty">离线 Agent 循环：search → verify_citations → …</div></div>
+      <div>
+        <button type="button" class="footer-link" id="btn-change-actor">更换身份</button>
       </div>
     </div>
   </div>
 </div>
+
+<div id="doc-context-menu" class="doc-context-menu" role="menu" aria-label="文档操作" hidden>
+  <button type="button" role="menuitem" id="doc-context-delete" tabindex="-1">删除</button>
+</div>
+
+<!-- Hidden file input -->
+<input type="file" id="file-input-hidden" class="docs-file-input" accept=".pdf,.txt,.md,.markdown,.html,.htm,.json" multiple tabindex="-1">
+<input type="file" id="folder-input-hidden" class="docs-file-input" webkitdirectory multiple tabindex="-1">
+
+<!-- RUNTIME_HELPERS -->
 <script>
-const PRESETS = [
-  {label:"401 鉴权", q:"缺少 Authorization 返回什么？"},
-  {label:"400 cursor", q:"invalid_request 和 cursor 有什么关系？"},
-  {label:"429 限流", q:"429 速率限制怎么处理？", err:{status:429,error:{code:"rate_limited"}}},
-  {label:"域外拒答", q:"我们公司股价明天多少？"},
-  {label:"504 + log", q:"网关超时怎么排查？", log:"upstream_timeout trace_id=tr-504 status=504"}
-];
+// ===== Floating Tooltip Layer =====
+// Create global floating tooltip for ctx-meter
+let ctxMeterTooltip = null;
+function ensureCtxMeterTooltip() {
+  if (!ctxMeterTooltip) {
+    ctxMeterTooltip = document.createElement('div');
+    ctxMeterTooltip.id = 'ctx-meter-tooltip';
+    ctxMeterTooltip.className = 'ctx-meter-menu hidden';
+    document.body.appendChild(ctxMeterTooltip);
+  }
+  return ctxMeterTooltip;
+}
 
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+// ===== State =====
+let currentActor = '';
+let documents = [];
+let currentDocumentId = null;
+let currentDocument = null;
+let documentRequest = 0;
+let chatHistory = [];
+let currentSessionId = null;
+let chatScopeLoading = false;
+let chatViewVersion = 0;
+let chatNavigation = 0;
+let sessionList = [];
+let docsQuery = '';
+let docsTagFilter = '';
+let docsLibraryCount = 0;
+let docsFetchSeq = 0;
+let docsSearchTimer = null;
+let docsImport = null;
+// One draft quote at a time (v1). Cleared on send success / actor / session switch.
+let quoteDraft = null;
+let quoteFloatBtn = null;
+let quoteSelectionSnapshot = null;
+let llmAvailable = true;
 
-function initPresets(){
-  const box=document.getElementById("presets");
-  PRESETS.forEach(p=>{
-    const b=document.createElement("button");
-    b.className="chip"; b.textContent=p.label;
-    b.onclick=()=>{
-      document.getElementById("question").value=p.q;
-      document.getElementById("error_response").value=p.err?JSON.stringify(p.err,null,2):"";
-      document.getElementById("log_excerpt").value=p.log||"";
-      document.getElementById("trace_context").value="";
-    };
-    box.appendChild(b);
+// ===== Document Edit Baseline (Version Control) =====
+// When editing, track the base_revision to detect conflicts.
+let editBaseline = {
+  documentId: null,
+  actorId: null,
+  baseRevision: null,
+  draft: {
+    title: '',
+    summary: '',
+    body: '',
+    tags: []
+  },
+  isEditing: false
+};
+
+// In-flight conflict state for displaying side-by-side comparison
+let conflictState = {
+  isActive: false,
+  documentId: null,
+  currentRevision: null,
+  conflictData: null  // { title, summary, body, tags } of conflicting version
+};
+
+// Version history modal state
+let historyState = {
+  isOpen: false,
+  documentId: null,
+  revisions: [],
+  selectedRevision: null,
+  previewMode: false,
+  restoringRevision: null,  // Lock base_revision when user confirms restore
+  restoreBaseRevision: null
+};
+// False until /v1/info (or a chat runtime payload) successfully hydrates once.
+let runtimeHydrated = false;
+// True when the latest catalog fetch failed before any successful hydrate.
+let runtimeFetchFailed = false;
+// In-flight /v1/info promise — avoid overlapping refreshes that race each other.
+let runtimeInfoInflight = null;
+let runtimeInfo = {
+  llm_available: true,
+  provider: null,
+  model: null,
+  display_name: null,
+  thinking: null,
+  thinking_requested: null,
+  thinking_observed: null,
+  thinking_control: 'none',
+  thinking_modes: [],
+  thinking_options: [],
+  model_context_window: null,
+  workspace_input_budget: null,
+  output_reserve_tokens: null,
+  effective_input_budget: null,
+  effective_input_budget_source: null,
+  context_window: null,
+  context_window_source: null,
+  context_input_estimated: null,
+  context_input_approximate: true,
+  context_input_estimate_label: '上次发送前估算',
+  context_input_estimate_note: null,
+  context_input_last: null,
+  context_input_last_at: null,
+  context_input_last_step: null,
+  context_tokens_used: null,
+  context_tokens_estimated: null,
+  context_tokens_approximate: true,
+  usage: null,
+  usage_turn: null,
+  usage_last_main: null,
+  context_compression: null,
+  context_stats_historical: false,
+  available_models: [],
+};
+// Session prefs chosen in the menu — sent with each personal chat turn.
+let sessionPrefs = {
+  provider: null,
+  model: null,
+  thinking: null,
+  initialized: false,
+};
+
+// ===== Resizer State =====
+let isResizing = false;
+let currentResizer = null;
+let startX = 0;
+let startLeftWidth = 0;
+let startRightWidth = 0;
+
+// ===== Utility Functions =====
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showView(viewId) {
+  document.querySelectorAll('.view').forEach(el => {
+    el.classList.toggle('active', el.id === viewId);
   });
 }
 
-async function loadInfo(){
-  try{
-    const r=await fetch("/v1/info");
-    const j=await r.json();
-    document.getElementById("badge-version").textContent="v"+(j.version||"?");
-    document.getElementById("badge-mode").textContent=j.default_mode||"offline";
-  }catch(e){}
-}
-
-function parseJsonField(id){
-  const raw=document.getElementById(id).value.trim();
-  if(!raw) return undefined;
-  try{return JSON.parse(raw);}catch(e){throw new Error(id+" 不是合法 JSON");}
-}
-
-function clearForm(){
-  ["question","error_response","log_excerpt","trace_context"].forEach(id=>document.getElementById(id).value="");
-  document.getElementById("docs_sources").value="corpus";
-  document.getElementById("answer").textContent="输入问题后，这里展示带引用约束的答案，或拒答说明。";
-  document.getElementById("citations").innerHTML='<span class="empty">暂无引用</span>';
-  document.getElementById("retrieval-process").innerHTML='<div class="empty">启用 Claude 官方文档时，显示索引筛选与拉页步骤</div>';
-  document.getElementById("diagnosis").innerHTML='<div class="empty">无 diagnosis 或未传入现场证据</div>';
-  document.getElementById("agent-steps").innerHTML='<div class="empty">离线 Agent 循环：search → verify_citations → …</div>';
-  document.getElementById("status").className="status";
-  document.getElementById("meta").textContent="";
-  document.getElementById("badge-sources").textContent="资料源: corpus";
-}
-
-function renderAgentSteps(steps, engine){
-  if(!steps||!steps.length){
-    return `<div class="empty">engine: ${esc(engine||"agent")} · 无步序数据</div>`;
+function showError(elementId, message) {
+  const el = document.getElementById(elementId);
+  if (el) {
+    el.textContent = message;
+    el.classList.add('show');
   }
-  return steps.map(s=>`<div class="card"><h3>Step ${esc(s.step)} · ${esc(s.action||"")}</h3><div class="sub">${esc(s.thought||"")}</div></div>`).join("");
 }
 
-function renderCitations(cites){
-  if(!cites||!cites.length) return '<span class="empty">无引用（可能已拒答）</span>';
-  return cites.map(c=>{
-    const src=c.source||c.url||c;
-    const url=c.url||(/^https?:\/\//i.test(String(src))?src:"");
-    const title=c.title?esc(c.title)+" · ":"";
-    if(url){
-      return `<a class="cite" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${title}${esc(url)}</a>`;
-    }
-    return `<span class="cite">${title}${esc(src)}</span>`;
-  }).join("");
+function hideError(elementId) {
+  const el = document.getElementById(elementId);
+  if (el) {
+    el.classList.remove('show');
+  }
 }
 
-function renderRetrievalProcess(steps, sources){
-  const label=(sources||[]).join(", ")||"corpus";
-  if(!steps||!steps.length){
-    return `<div class="empty">资料源: ${esc(label)} · 无额外检索过程</div>`;
-  }
-  return steps.map(s=>`<div class="card"><h3>${esc(s.step||s.phase||"step")}</h3><div class="sub">${esc(s.detail||s.message||JSON.stringify(s))}</div></div>`).join("");
-}
-
-function renderDiagnosis(d){
-  if(!d||!Object.keys(d).length){
-    return '<div class="empty">无 diagnosis 或未传入现场证据</div>';
-  }
-  let html="";
-  if(d.phenomenon) html+=`<div class="card"><h3>现象</h3><div>${esc(d.phenomenon)}</div></div>`;
-  const causes=d.candidate_causes||[];
-  if(causes.length){
-    html+=`<div class="card"><h3>候选原因</h3>`;
-    causes.forEach(c=>{
-      const conf=(c.confidence||"medium").toLowerCase();
-      const cls=conf.includes("high")?"tag-high":conf.includes("low")?"tag-low":"tag-med";
-      html+=`<div style="margin-top:8px"><span class="tag ${cls}">${esc(c.confidence||"")}</span> ${esc(c.cause||"")}`;
-      if(c.doc_hints&&c.doc_hints.length) html+=`<div class="sub">文档: ${esc(c.doc_hints.join(", "))}</div>`;
-      html+=`</div>`;
-    });
-    html+=`</div>`;
-  }
-  const mkList=(title, items)=>{
-    if(!items||!items.length) return "";
-    return `<div class="card"><h3>${title}</h3><ul class="list">${items.map(x=>`<li>${esc(typeof x==="string"?x:JSON.stringify(x))}</li>`).join("")}</ul></div>`;
+function actorHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'X-Actor-Id': currentActor,
+    'Accept': 'application/json'
   };
-  html+=mkList("验证动作", d.verify_actions);
-  html+=mkList("可执行修复", d.fix_steps);
-  html+=mkList("待确认修复", d.pending_fix_steps);
-  html+=mkList("拦截步骤", d.blocked_fix_steps);
-  if(d.escalation) html+=`<div class="card"><h3>升级条件</h3><div>${esc(d.escalation)}</div></div>`;
-  return html||'<div class="empty">diagnosis 为空</div>';
 }
 
-async function ask(){
-  const btn=document.getElementById("ask-btn");
-  btn.disabled=true; btn.textContent="查询中…";
-  try{
-    const body={
-      message:document.getElementById("question").value.trim(),
-      docs_sources:document.getElementById("docs_sources").value
-    };
-    const er=parseJsonField("error_response"); if(er!==undefined) body.error_response=er;
-    const log=document.getElementById("log_excerpt").value.trim(); if(log) body.log_excerpt=log;
-    const tr=parseJsonField("trace_context"); if(tr!==undefined) body.trace_context=tr;
-    if(!body.message) throw new Error("请输入问题");
-    const resp=await fetch("/v1/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    const data=await resp.json();
-    if(!resp.ok) throw new Error((data.error&&data.error.message)||resp.statusText);
-    const refused=!!data.refused;
-    const st=document.getElementById("status");
-    st.className="status "+(refused?"refused":"answered");
-    const srcLabel=(data.docs_sources||[]).join(", ")||body.docs_sources;
-    st.textContent=refused
-      ?("依据不足 · 已拒答 · 资料源: "+srcLabel)
-      :("已回答 · 引用策略通过 · 资料源: "+srcLabel);
-    document.getElementById("answer").textContent=data.answer||"";
-    document.getElementById("meta").innerHTML=
-      `request_id: ${esc(data.request_id||"")} · mode: ${esc(data.mode||"")} · trajectory: ${esc(data.trajectory_id||"")} · sources: ${esc(srcLabel)}`;
-    document.getElementById("citations").innerHTML=renderCitations(data.citations||[]);
-    document.getElementById("retrieval-process").innerHTML=renderRetrievalProcess(data.retrieval_process||[], data.docs_sources||[]);
-    document.getElementById("diagnosis").innerHTML=renderDiagnosis(data.diagnosis||{});
-    document.getElementById("agent-steps").innerHTML=renderAgentSteps(data.agent_steps||[], data.engine);
-    document.getElementById("badge-mode").textContent=data.mode||"offline";
-    document.getElementById("badge-sources").textContent="资料源: "+srcLabel;
-  }catch(e){
-    document.getElementById("status").className="status refused";
-    document.getElementById("status").style.display="block";
-    document.getElementById("status").textContent="请求失败: "+e.message;
-  }finally{
-    btn.disabled=false; btn.textContent="查询";
+// ===== Column Resizing Functions =====
+function loadColumnWidths() {
+  try {
+    const savedLeft = localStorage.getItem('kb-left-width');
+    const savedRight = localStorage.getItem('kb-chat-width');
+
+    if (savedLeft) {
+      const leftWidth = parseInt(savedLeft, 10);
+      if (leftWidth >= 180) {
+        document.documentElement.style.setProperty('--left-width', leftWidth + 'px');
+      }
+    }
+
+    if (savedRight) {
+      const rightWidth = parseInt(savedRight, 10);
+      if (rightWidth >= 360) {
+        document.documentElement.style.setProperty('--right-width', rightWidth + 'px');
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load column widths:', e);
   }
 }
 
-initPresets();
-loadInfo();
+function saveColumnWidth(side) {
+  try {
+    const key = side === 'left' ? 'kb-left-width' : 'kb-chat-width';
+    const width = document.documentElement.style.getPropertyValue('--' + side + '-width');
+    if (width) localStorage.setItem(key, parseInt(width, 10));
+  } catch (e) {
+    console.error('Failed to save column widths:', e);
+  }
+}
+
+function initResizers() {
+  const resizerLeft = document.getElementById('resizer-left');
+  const resizerRight = document.getElementById('resizer-right');
+
+  if (!resizerLeft || !resizerRight) return;
+
+  for (const [side, resizer] of [['left', resizerLeft], ['right', resizerRight]]) {
+    resizer.addEventListener('mousedown', (e) => startResize(e, side));
+    resizer.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const delta = e.key === 'ArrowRight' ? 24 : -24;
+      const panel = document.querySelector(side === 'left' ? '.docs-panel' : '.chat-panel');
+      resizeColumn(side, panel.getBoundingClientRect().width + (side === 'left' ? delta : -delta));
+      saveColumnWidth(side);
+    });
+  }
+}
+
+function startResize(e, side) {
+  // Don't resize on mobile
+  if (window.innerWidth <= 900) return;
+
+  e.preventDefault();
+  isResizing = true;
+  currentResizer = side;
+  startX = e.clientX;
+
+  startLeftWidth = document.querySelector('.docs-panel').getBoundingClientRect().width;
+  startRightWidth = document.querySelector('.chat-panel').getBoundingClientRect().width;
+
+  const resizer = side === 'left'
+    ? document.getElementById('resizer-left')
+    : document.getElementById('resizer-right');
+  resizer.classList.add('resizing');
+
+  document.body.style.cursor = 'col-resize';
+  document.body.style.userSelect = 'none';
+
+  document.addEventListener('mousemove', handleResize);
+  document.addEventListener('mouseup', stopResize);
+}
+
+function handleResize(e) {
+  if (!isResizing) return;
+
+  const delta = e.clientX - startX;
+  const width = currentResizer === 'left' ? startLeftWidth + delta : startRightWidth - delta;
+  resizeColumn(currentResizer, width);
+}
+
+function resizeColumn(side, width) {
+  if (side === 'left') {
+    const libraryWidth = document.querySelector('.document-workspace').clientWidth;
+    const newLeftWidth = Math.min(libraryWidth * 0.42, Math.max(180, width));
+    document.documentElement.style.setProperty('--left-width', newLeftWidth + 'px');
+  } else {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const minChat = parseInt(rootStyle.getPropertyValue('--min-chat-width'), 10);
+    const minLibrary = parseInt(rootStyle.getPropertyValue('--min-library-width'), 10);
+    const divider = parseInt(rootStyle.getPropertyValue('--resizer-width'), 10);
+    const totalWidth = document.querySelector('.workspace-main').clientWidth;
+    const newRightWidth = Math.min(totalWidth - minLibrary - divider, Math.max(minChat, width));
+    document.documentElement.style.setProperty('--right-width', newRightWidth + 'px');
+  }
+  renderRuntimeSummary();
+  positionCtxMeterTooltip();
+}
+
+function stopResize() {
+  if (!isResizing) return;
+
+  isResizing = false;
+
+  const resizer = currentResizer === 'left'
+    ? document.getElementById('resizer-left')
+    : document.getElementById('resizer-right');
+  resizer.classList.remove('resizing');
+
+  document.body.style.cursor = '';
+  document.body.style.userSelect = '';
+
+  document.removeEventListener('mousemove', handleResize);
+  document.removeEventListener('mouseup', stopResize);
+
+  // Save to localStorage
+  saveColumnWidth(currentResizer);
+
+  currentResizer = null;
+}
+
+// ===== Identity Functions =====
+function clearWorkspaceClientState() {
+  closeDocumentMenu();
+  resetDocsImport();
+  documentRequest += 1;
+  chatViewVersion += 1;
+  chatNavigation += 1;
+  currentDocumentId = null;
+  currentDocument = null;
+  documents = [];
+  chatHistory = [];
+  currentSessionId = null;
+  chatScopeLoading = false;
+  sessionList = [];
+  docsQuery = '';
+  docsTagFilter = '';
+  docsLibraryCount = 0;
+  docsFetchSeq += 1;
+  const searchEl = document.getElementById('docs-search');
+  if (searchEl) searchEl.value = '';
+  sessionPrefs = {
+    provider: null,
+    model: null,
+    thinking: null,
+    initialized: false,
+  };
+  runtimeHydrated = false;
+  runtimeFetchFailed = false;
+  hidePrefsBanner();
+  setChatSidebarOpen(false);
+  renderChatSessions();
+  clearQuoteDraft();
+  hideQuoteFloatBtn();
+  const titleEl = document.getElementById('chat-session-title');
+  if (titleEl) titleEl.textContent = '对话';
+  setDocumentReaderOpen(false);
+  setWorkspaceTab('docs');
+  document.getElementById('detail-body').replaceChildren();
+  document.getElementById('btn-edit-doc').classList.add('hidden');
+  document.getElementById('btn-close-detail').classList.add('hidden');
+  updateChatContext(null);
+  resetChat();
+  renderDocsFilterBar();
+
+  // Clear version control state
+  editBaseline.isEditing = false;
+  editBaseline.documentId = null;
+  editBaseline.actorId = null;
+  editBaseline.baseRevision = null;
+  editBaseline.draft = { title: '', summary: '', body: '', tags: [] };
+
+  conflictState.isActive = false;
+  conflictState.documentId = null;
+  conflictState.currentRevision = null;
+  conflictState.conflictData = null;
+
+  historyState.isOpen = false;
+  historyState.documentId = null;
+  historyState.revisions = [];
+  historyState.selectedRevision = null;
+  historyState.previewMode = false;
+}
+
+async function confirmIdentity() {
+  const raw = (document.getElementById('actor-input').value || '').trim();
+
+  if (!raw) {
+    showError('identity-error', '请填写员工身份');
+    return;
+  }
+
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(raw)) {
+    showError('identity-error', '身份格式不正确');
+    return;
+  }
+
+  hideError('identity-error');
+  // Switching 工号 must not keep the previous actor's page state.
+  clearWorkspaceClientState();
+  currentActor = raw;
+  document.getElementById('ws-actor-label').textContent = raw;
+
+  showView('view-workspace');
+
+  loadDocuments();
+  // Catalog first so model fallback can resolve against available_models.
+  const navigation = chatNavigation;
+  await refreshRuntimeCatalog();
+  if (navigation === chatNavigation) await loadChatWorkspace();
+}
+
+function changeActor() {
+  if (!confirm('更换身份后将离开当前工号的工作区。确认继续？')) {
+    return;
+  }
+
+  clearWorkspaceClientState();
+  currentActor = '';
+
+  document.getElementById('ws-actor-label').textContent = '—';
+  document.getElementById('actor-input').value = '';
+  hideError('identity-error');
+
+  showView('view-identity');
+  setTimeout(() => document.getElementById('actor-input').focus(), 100);
+}
+
+// ===== LLM / runtime status =====
+// Cycle-free helpers live in PersonalKbRuntime (injected docs_troubleshoot_runtime.js).
+const PKR = globalThis.PersonalKbRuntime || {};
+
+function availableModelsList() {
+  return Array.isArray(runtimeInfo.available_models)
+    ? runtimeInfo.available_models
+    : [];
+}
+
+function resolveSelectedModel() {
+  return PKR.resolveSessionModel(availableModelsList(), sessionPrefs, runtimeInfo);
+}
+
+function findModelEntry(provider, model) {
+  return PKR.findModelEntry(availableModelsList(), provider, model);
+}
+
+function currentModelEntry() {
+  const selected = resolveSelectedModel();
+  return findModelEntry(selected.provider, selected.model);
+}
+
+function currentThinkingOptions() {
+  const selected = resolveSelectedModel();
+  return PKR.thinkingOptionsFor(
+    availableModelsList(),
+    selected.provider,
+    selected.model
+  );
+}
+
+function currentThinkingControl() {
+  const selected = resolveSelectedModel();
+  return PKR.thinkingControlFor(
+    availableModelsList(),
+    selected.provider,
+    selected.model,
+    runtimeInfo.thinking_control || 'none'
+  );
+}
+
+function isThinkingModeId(value, options) {
+  // options must be passed explicitly — never re-enter via effectiveSession.
+  return PKR.isThinkingModeId(value, options);
+}
+
+function thinkingOptionLabel(modeId) {
+  return PKR.thinkingOptionLabel(modeId, currentThinkingOptions());
+}
+
+function modelDisplayName(item) {
+  return PKR.modelDisplayName(item, null, item && item.model);
+}
+
+function sessionThinkingShort() {
+  // Summary tip = upcoming session preference, not the last-turn accepted field
+  // (that field is empty before any chat and lives under「本轮」in the menu).
+  const mode = selectedThinkingMode();
+  if (!mode) return null;
+  return thinkingOptionLabel(mode);
+}
+
+function liveThinkingShort() {
+  const live = runtimeInfo.thinking;
+  if (live == null || live === '') return null;
+  const label = thinkingOptionLabel(live);
+  if (!label) return null;
+  if (runtimeInfo.thinking_observed === true) return `${label}·有链`;
+  if (runtimeInfo.thinking_observed === false) return `${label}·无链`;
+  return label;
+}
+
+function measureRuntimeLabelWidth(text, referenceEl) {
+  const canvas =
+    measureRuntimeLabelWidth._canvas ||
+    (measureRuntimeLabelWidth._canvas = document.createElement('canvas'));
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !referenceEl) return text.length * 7;
+  const style = getComputedStyle(referenceEl);
+  ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return ctx.measureText(text).width;
+}
+
+function truncateModelAtCharBoundary(model, maxWidth, measure) {
+  const ellipsis = '…';
+  if (!model) return ellipsis;
+  if (measure(model) <= maxWidth) return model;
+  if (measure(ellipsis) > maxWidth) return '';
+  let lo = 0;
+  let hi = Array.from(model).length;
+  const chars = Array.from(model);
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const candidate = chars.slice(0, mid).join('') + ellipsis;
+    if (measure(candidate) <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  if (lo <= 0) return ellipsis;
+  return chars.slice(0, lo).join('') + ellipsis;
+}
+
+function summaryTextBudget(btn, textEl) {
+  if (!btn || !textEl) return 0;
+  const style = getComputedStyle(btn);
+  const maxAttr = parseFloat(style.maxWidth);
+  const maxBtn = Number.isFinite(maxAttr) && maxAttr > 0
+    ? maxAttr
+    : btn.getBoundingClientRect().width || 100;
+  const pad =
+    (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const gap = parseFloat(style.columnGap || style.gap) || 0;
+  const caret = btn.querySelector('.chat-runtime-dropdown-caret');
+  const caretW = caret ? caret.getBoundingClientRect().width : 10;
+  return Math.max(0, maxBtn - pad - gap - caretW);
+}
+
+function fitRuntimeSummaryLabel(model, thinkShort, textEl, maxWidth) {
+  const measure = (text) => measureRuntimeLabelWidth(text, textEl);
+  if (thinkShort) {
+    const withThinking = `${model} 思考 ${thinkShort}`;
+    if (measure(withThinking) <= maxWidth) return withThinking;
+  }
+  if (measure(model) <= maxWidth) return model;
+  return truncateModelAtCharBoundary(model, maxWidth, measure);
+}
+
+function effectiveSession() {
+  const selected = resolveSelectedModel();
+  const options = PKR.thinkingOptionsFor(
+    availableModelsList(),
+    selected.provider,
+    selected.model
+  );
+  const thinking = isThinkingModeId(sessionPrefs.thinking, options)
+    ? sessionPrefs.thinking
+    : isThinkingModeId(runtimeInfo.thinking, options)
+      ? runtimeInfo.thinking
+      : null;
+  return {
+    provider: selected.provider,
+    model: selected.model,
+    thinking,
+  };
+}
+
+function syncSessionPrefsFromRuntime() {
+  if (sessionPrefs.initialized) return;
+  if (!runtimeInfo.llm_available) {
+    sessionPrefs.provider = null;
+    sessionPrefs.model = null;
+    sessionPrefs.thinking = null;
+    return;
+  }
+  const selected = resolveSelectedModel();
+  sessionPrefs.provider = selected.provider || runtimeInfo.provider;
+  sessionPrefs.model = selected.model || runtimeInfo.model;
+  const options = PKR.thinkingOptionsFor(
+    availableModelsList(),
+    sessionPrefs.provider,
+    sessionPrefs.model
+  );
+  // Preference only — never copy harness defaults as "live" thinking.
+  if (isThinkingModeId(runtimeInfo.thinking_requested, options)) {
+    sessionPrefs.thinking = runtimeInfo.thinking_requested;
+  } else {
+    sessionPrefs.thinking = null;
+  }
+  sessionPrefs.initialized = true;
+}
+
+function applyRuntimeFields(source) {
+  if (!source || typeof source !== 'object') return;
+  try {
+    _applyRuntimeFieldsInner(source);
+  } catch (err) {
+    // Never abort hydrate solely because one optional field mis-parsed.
+    console.error('applyRuntimeFields failed:', err);
+  }
+}
+
+function _applyRuntimeFieldsInner(source) {
+  if ('llm_available' in source) {
+    runtimeInfo.llm_available = source.llm_available !== false;
+    llmAvailable = runtimeInfo.llm_available;
+  }
+  if ('provider' in source) runtimeInfo.provider = source.provider || null;
+  if ('model' in source) runtimeInfo.model = source.model || null;
+  if ('display_name' in source) {
+    runtimeInfo.display_name =
+      source.display_name != null && String(source.display_name).trim()
+        ? String(source.display_name)
+        : null;
+  }
+  if ('thinking_observed' in source) {
+    if (source.thinking_observed === true) runtimeInfo.thinking_observed = true;
+    else if (source.thinking_observed === false) runtimeInfo.thinking_observed = false;
+    else runtimeInfo.thinking_observed = null;
+  }
+  if ('thinking_control' in source) {
+    const ctrl = source.thinking_control;
+    runtimeInfo.thinking_control =
+      ctrl === 'toggle' || ctrl === 'levels' ? ctrl : 'none';
+  }
+  if ('thinking_modes' in source) {
+    runtimeInfo.thinking_modes = Array.isArray(source.thinking_modes)
+      ? source.thinking_modes.map((m) => String(m)).filter(Boolean)
+      : [];
+  }
+  if ('thinking_options' in source) {
+    runtimeInfo.thinking_options = Array.isArray(source.thinking_options)
+      ? source.thinking_options
+          .map((item) => {
+            const id = item && item.id != null ? String(item.id) : '';
+            if (!id) return null;
+            const label =
+              item && item.label != null && String(item.label).trim()
+                ? String(item.label)
+                : id;
+            const request =
+              item && item.request && typeof item.request === 'object'
+                ? item.request
+                : {};
+            return { id, label, request };
+          })
+          .filter(Boolean)
+      : [];
+  }
+  if ('model_context_window' in source) {
+    const win = source.model_context_window;
+    runtimeInfo.model_context_window =
+      win == null || win === '' ? null : Number(win);
+  }
+  if ('workspace_input_budget' in source) {
+    const b = source.workspace_input_budget;
+    runtimeInfo.workspace_input_budget =
+      b == null || b === '' ? null : Number(b);
+  }
+  if ('output_reserve_tokens' in source) {
+    const r = source.output_reserve_tokens;
+    runtimeInfo.output_reserve_tokens =
+      r == null || r === '' ? null : Number(r);
+  }
+  if ('effective_input_budget' in source) {
+    const b = source.effective_input_budget;
+    runtimeInfo.effective_input_budget =
+      b == null || b === '' ? null : Number(b);
+  }
+  if ('effective_input_budget_source' in source) {
+    runtimeInfo.effective_input_budget_source =
+      source.effective_input_budget_source || null;
+  }
+  if ('context_window' in source) {
+    const win = source.context_window;
+    runtimeInfo.context_window =
+      win == null || win === '' ? null : Number(win);
+  }
+  if ('context_window_source' in source) {
+    runtimeInfo.context_window_source = source.context_window_source || null;
+  }
+  // Catalog (/v1/info) ships null occupancy placeholders — do not wipe a live turn.
+  const hasTurnOccupancy =
+    (source.context_input_estimated != null &&
+      source.context_input_estimated !== '') ||
+    (source.context_tokens_estimated != null &&
+      source.context_tokens_estimated !== '') ||
+    (source.usage_turn && typeof source.usage_turn === 'object') ||
+    (source.usage_last_main && typeof source.usage_last_main === 'object') ||
+    (source.context_compression &&
+      typeof source.context_compression === 'object') ||
+    source.context_stats_historical === true;
+  if (hasTurnOccupancy) {
+    if ('context_input_estimated' in source) {
+      const used = source.context_input_estimated;
+      runtimeInfo.context_input_estimated =
+        used == null || used === '' ? null : Number(used);
+    }
+    if ('context_input_approximate' in source) {
+      runtimeInfo.context_input_approximate =
+        source.context_input_approximate !== false;
+    }
+    if ('context_input_estimate_label' in source) {
+      runtimeInfo.context_input_estimate_label =
+        source.context_input_estimate_label || '上次发送前估算';
+    }
+    if ('context_input_estimate_note' in source) {
+      runtimeInfo.context_input_estimate_note =
+        source.context_input_estimate_note || null;
+    }
+    if ('context_input_last' in source) {
+      const last = source.context_input_last;
+      runtimeInfo.context_input_last =
+        last == null || last === '' ? null : Number(last);
+    }
+    if ('context_input_last_at' in source) {
+      runtimeInfo.context_input_last_at = source.context_input_last_at || null;
+    }
+    if ('context_input_last_step' in source) {
+      runtimeInfo.context_input_last_step =
+        source.context_input_last_step != null
+          ? source.context_input_last_step
+          : null;
+    }
+    if ('context_tokens_used' in source) {
+      const used = source.context_tokens_used;
+      runtimeInfo.context_tokens_used =
+        used == null || used === '' ? null : Number(used);
+    }
+    if ('context_tokens_estimated' in source) {
+      const used = source.context_tokens_estimated;
+      runtimeInfo.context_tokens_estimated =
+        used == null || used === '' ? null : Number(used);
+      if (
+        runtimeInfo.context_tokens_used == null &&
+        used != null &&
+        used !== ''
+      ) {
+        runtimeInfo.context_tokens_used = Number(used);
+      }
+      if (
+        runtimeInfo.context_input_estimated == null &&
+        used != null &&
+        used !== ''
+      ) {
+        runtimeInfo.context_input_estimated = Number(used);
+      }
+    }
+    if ('context_tokens_approximate' in source) {
+      runtimeInfo.context_tokens_approximate =
+        source.context_tokens_approximate !== false;
+    }
+    if ('usage' in source) {
+      runtimeInfo.usage =
+        source.usage && typeof source.usage === 'object' ? source.usage : null;
+    }
+    if ('usage_turn' in source) {
+      runtimeInfo.usage_turn =
+        source.usage_turn && typeof source.usage_turn === 'object'
+          ? source.usage_turn
+          : null;
+    }
+    if ('usage_last_main' in source) {
+      runtimeInfo.usage_last_main =
+        source.usage_last_main && typeof source.usage_last_main === 'object'
+          ? source.usage_last_main
+          : null;
+    }
+    if ('context_compression' in source) {
+      runtimeInfo.context_compression =
+        source.context_compression &&
+        typeof source.context_compression === 'object'
+          ? source.context_compression
+          : null;
+    }
+    if ('context_stats_historical' in source) {
+      runtimeInfo.context_stats_historical = !!source.context_stats_historical;
+    } else {
+      runtimeInfo.context_stats_historical = false;
+    }
+  }
+  // Catalog before thinking ids — validation uses the selected model's options.
+  if ('available_models' in source) {
+    runtimeInfo.available_models = PKR.normalizeAvailableModels(
+      source.available_models
+    );
+  }
+
+  const selected = resolveSelectedModel();
+  const options = PKR.thinkingOptionsFor(
+    availableModelsList(),
+    selected.provider,
+    selected.model
+  );
+  if ('thinking' in source) {
+    runtimeInfo.thinking = isThinkingModeId(source.thinking, options)
+      ? String(source.thinking)
+      : null;
+  }
+  if ('thinking_requested' in source) {
+    runtimeInfo.thinking_requested = isThinkingModeId(
+      source.thinking_requested,
+      options
+    )
+      ? String(source.thinking_requested)
+      : null;
+  }
+  syncSessionPrefsFromRuntime();
+}
+
+function formatTokenCount(n) {
+  return Number(n).toLocaleString('en-US');
+}
+
+function formatContextDisplay(used, total, approximate) {
+  // Missing numerator or denominator → no percentage / fake 0%.
+  if (used == null || Number.isNaN(Number(used))) {
+    return null;
+  }
+  if (total == null || Number.isNaN(Number(total)) || Number(total) <= 0) {
+    const prefix = approximate ? '约 ' : '';
+    return {
+      display: `${prefix}${formatTokenCount(used)}`,
+      full: `${prefix}${formatTokenCount(used)} tokens（预算未知）`,
+    };
+  }
+  const prefix = approximate ? '约 ' : '';
+  const display = `${prefix}${formatTokenCount(used)} / ${formatTokenCount(total)}`;
+  return {
+    display,
+    full: `${display} tokens`,
+  };
+}
+
+function clearContextOccupancyState(opts) {
+  const historical = !!(opts && opts.historical);
+  if (typeof PKR.clearContextRuntimeFields === 'function') {
+    PKR.clearContextRuntimeFields(runtimeInfo);
+  } else {
+    runtimeInfo.context_input_estimated = null;
+    runtimeInfo.context_input_last = null;
+    runtimeInfo.context_input_last_at = null;
+    runtimeInfo.context_input_last_step = null;
+    runtimeInfo.context_tokens_used = null;
+    runtimeInfo.context_tokens_estimated = null;
+    runtimeInfo.usage = null;
+    runtimeInfo.usage_turn = null;
+    runtimeInfo.usage_last_main = null;
+    runtimeInfo.context_compression = null;
+  }
+  runtimeInfo.context_stats_historical = historical;
+  closeCtxMeterMenu();
+}
+
+function renderCtxMeter() {
+  const btn = document.getElementById('ctx-meter-btn');
+  const arc = document.getElementById('ctx-meter-arc');
+  if (!btn) return;
+
+  const occ =
+    typeof PKR.formatContextOccupancy === 'function'
+      ? PKR.formatContextOccupancy(runtimeInfo)
+      : null;
+
+  if (!occ) {
+    btn.classList.add('is-empty');
+    btn.title = '暂无上下文用量数据';
+    if (arc) {
+      arc.setAttribute('stroke-dasharray', '0 94.25');
+    }
+  } else {
+    btn.classList.remove('is-empty');
+    const hist = runtimeInfo.context_stats_historical ? '（历史）' : '';
+    btn.title =
+      (occ.label || '上次发送前估算') +
+      ' · ' +
+      occ.budgetSourceLabel +
+      (hist ? ' · 历史值' : '');
+
+    // Update arc: circumference = 2πr = 2π×15 ≈ 94.25
+    if (arc && occ.pct != null) {
+      const circumference = 94.25;
+      const dashLength = (occ.pct / 100) * circumference;
+      arc.setAttribute('stroke-dasharray', `${dashLength} ${circumference}`);
+    }
+  }
+
+  if (!ensureCtxMeterTooltip().classList.contains('hidden')) {
+    renderCtxMeterMenu();
+    positionCtxMeterTooltip();
+  }
+}
+
+function renderCtxMeterMenu() {
+  const tooltip = ensureCtxMeterTooltip();
+  tooltip.innerHTML = '';
+
+  const occ =
+    typeof PKR.formatContextOccupancy === 'function'
+      ? PKR.formatContextOccupancy(runtimeInfo)
+      : null;
+
+  // Title row
+  const titleRow = document.createElement('div');
+  titleRow.className = 'ctx-meter-row';
+  titleRow.innerHTML = '<div class="ctx-meter-row-label">上下文窗口</div>';
+  tooltip.appendChild(titleRow);
+
+  // Content row
+  if (!occ) {
+    // No data: simple two-line display
+    const dataRow = document.createElement('div');
+    dataRow.className = 'ctx-meter-row';
+    dataRow.innerHTML = '<div class="ctx-meter-row-value">暂无用量数据</div>';
+    tooltip.appendChild(dataRow);
+  } else {
+    // Has data: percent + detail
+    const pctRow = document.createElement('div');
+    pctRow.className = 'ctx-meter-row';
+    const prefix = occ.label === '精确值' ? '' : '约 ';
+    pctRow.innerHTML = `<div class="ctx-meter-row-value">${prefix}${occ.pct}% 已用</div>`;
+    tooltip.appendChild(pctRow);
+
+    const detailRow = document.createElement('div');
+    detailRow.className = 'ctx-meter-row';
+    if (occ.used != null && occ.total != null) {
+      const usedPrefix = occ.label === '精确值' ? '已用' : '已用约';
+      const usedStr = occ.used > 1000 ? (occ.used / 1000).toFixed(1) + 'k' : String(occ.used);
+      const totalStr = occ.total > 1000 ? (occ.total / 1000).toFixed(1) + 'k' : String(occ.total);
+      const suffix = occ.approximate ? ' (估算)' : '';
+      detailRow.innerHTML = `<div class="ctx-meter-row-value">${usedPrefix} ${usedStr} tokens，共 ${totalStr}${suffix}</div>`;
+    } else {
+      detailRow.innerHTML = '<div class="ctx-meter-row-value">暂无用量详情</div>';
+    }
+    tooltip.appendChild(detailRow);
+  }
+}
+
+function positionCtxMeterTooltip() {
+  const btn = document.getElementById('ctx-meter-btn');
+  const tooltip = ensureCtxMeterTooltip();
+  if (!btn || tooltip.classList.contains('hidden')) return;
+
+  const padding = 8;
+  const viewport = window.visualViewport;
+  const left = (viewport?.offsetLeft ?? 0) + padding;
+  const top = (viewport?.offsetTop ?? 0) + padding;
+  const width = Math.max(0, (viewport?.width ?? window.innerWidth) - 2 * padding);
+  const height = Math.max(0, (viewport?.height ?? window.innerHeight) - 2 * padding);
+  tooltip.style.setProperty('--ctx-visible-width', width + 'px');
+  tooltip.style.setProperty('--ctx-visible-height', height + 'px');
+  const anchor = btn.getBoundingClientRect();
+  const rect = tooltip.getBoundingClientRect();
+  const above = anchor.top - rect.height - padding;
+  const preferredTop = above >= top ? above : anchor.bottom + padding;
+  tooltip.style.left = Math.max(left, Math.min(anchor.left, left + width - rect.width)) + 'px';
+  tooltip.style.top = Math.max(top, Math.min(preferredTop, top + height - rect.height)) + 'px';
+}
+
+function closeCtxMeterMenu() {
+  const tooltip = ensureCtxMeterTooltip();
+  tooltip.classList.add('hidden');
+  tooltip.classList.remove('visible');
+}
+
+function toggleCtxMeterMenu() {
+  const btn = document.getElementById('ctx-meter-btn');
+  const tooltip = ensureCtxMeterTooltip();
+  if (!btn) return;
+
+  const opening = tooltip.classList.contains('hidden');
+  if (opening) {
+    closeRuntimeMenu();
+    renderCtxMeterMenu();
+    tooltip.classList.remove('hidden');
+    tooltip.classList.add('visible');
+    // Position after content is rendered
+    setTimeout(() => positionCtxMeterTooltip(), 0);
+  } else {
+    tooltip.classList.add('hidden');
+    tooltip.classList.remove('visible');
+  }
+}
+
+function currentModelLabel() {
+  const entry = currentModelEntry();
+  const fromCatalog = modelDisplayName(entry);
+  if (fromCatalog) return fromCatalog;
+  if (runtimeInfo.display_name) return String(runtimeInfo.display_name);
+  const current = effectiveSession();
+  return current.model || '';
+}
+
+function renderRuntimeSummary() {
+  const textEl = document.getElementById('chat-runtime-text');
+  const btn = document.getElementById('chat-runtime-btn');
+  if (!textEl) return;
+
+  // Until the first successful hydrate: brief loading, or a retryable miss —
+  // never treat「加载中…」as a terminal state after a failed fetch.
+  if (!runtimeHydrated) {
+    if (btn) btn.classList.remove('is-unavailable');
+    if (runtimeFetchFailed) {
+      textEl.textContent = '点击重试';
+      if (btn) btn.title = '模型目录读取失败，打开菜单可重试';
+      return;
+    }
+    if (runtimeInfoInflight) {
+      textEl.textContent = '加载中…';
+      if (btn) btn.title = '正在读取模型目录';
+      return;
+    }
+    textEl.textContent = '点击重试';
+    if (btn) btn.title = '打开菜单以读取模型目录';
+    return;
+  }
+
+  if (!runtimeInfo.llm_available) {
+    if (btn) btn.classList.add('is-unavailable');
+    textEl.textContent = '无法灵活对话';
+    if (btn) btn.title = '当前未接入可用模型';
+    return;
+  }
+
+  if (btn) btn.classList.remove('is-unavailable');
+  const label = currentModelLabel();
+  if (!label) {
+    // Credentialed default exists; catalog may still be filling in.
+    textEl.textContent = runtimeInfoInflight ? '加载中…' : '点击重试';
+    if (btn) {
+      btn.title = runtimeInfoInflight
+        ? '正在读取模型目录'
+        : '打开菜单以更新模型目录';
+    }
+    return;
+  }
+
+  const thinkShort = sessionThinkingShort();
+  const budget = summaryTextBudget(btn, textEl);
+  // Summary: catalog display name + session thinking preference when it fits.
+  const summary =
+    budget > 0
+      ? fitRuntimeSummaryLabel(label, thinkShort, textEl, budget)
+      : fitRuntimeSummaryLabel(label, thinkShort, textEl, 220);
+  textEl.textContent = summary;
+  if (btn) {
+    const thinkTip = thinkShort || '—';
+    btn.title = `${label || '—'} · 思考：${thinkTip}`;
+  }
+}
+
+function selectedThinkingMode() {
+  const options = currentThinkingOptions();
+  return PKR.summaryThinkingMode(sessionPrefs, runtimeInfo, options);
+}
+
+function renderRuntimeMenu() {
+  const menuEl = document.getElementById('chat-runtime-menu');
+  if (!menuEl) return;
+
+  menuEl.innerHTML = '';
+  const models = Array.isArray(runtimeInfo.available_models)
+    ? runtimeInfo.available_models
+    : [];
+
+  if (runtimeHydrated && !runtimeInfo.llm_available) {
+    const item = document.createElement('div');
+    item.className = 'chat-runtime-menu-item';
+    item.innerHTML = `
+      <span class="chat-runtime-menu-item-label">模型</span>
+      <span class="chat-runtime-menu-item-value">不可选</span>
+    `;
+    menuEl.appendChild(item);
+    return;
+  }
+
+  const current = effectiveSession();
+
+  const modelSection = document.createElement('div');
+  modelSection.className = 'chat-runtime-menu-section';
+  modelSection.textContent = '模型';
+  menuEl.appendChild(modelSection);
+
+  if (!models.length) {
+    const pending = document.createElement('div');
+    pending.className = 'chat-runtime-menu-item';
+    const label = currentModelLabel();
+    let placeholder = '目录更新中…';
+    if (!runtimeHydrated) {
+      if (runtimeInfoInflight) placeholder = '加载中…';
+      else if (runtimeFetchFailed) placeholder = '读取失败，可再试';
+      else placeholder = '打开以重试';
+    } else if (!label && !runtimeInfoInflight) {
+      placeholder = '读取失败，可再试';
+    } else if (label) {
+      placeholder = label;
+    }
+    pending.innerHTML = `
+      <span class="chat-runtime-menu-item-value">${esc(placeholder)}</span>
+    `;
+    menuEl.appendChild(pending);
+  } else {
+    models.forEach((item) => {
+      const row = document.createElement('div');
+      const selected =
+        item.provider === current.provider && item.model === current.model;
+      const label = modelDisplayName(item) || item.model;
+      row.className =
+        'chat-runtime-menu-item clickable model-choice' +
+        (selected ? ' selected' : '');
+      // Catalog display name only — not provider column + wire id.
+      row.innerHTML = `
+        <span class="chat-runtime-menu-item-value">${esc(label)}</span>
+      `;
+      row.title = item.model || label;
+      row.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectSessionModel(item.provider, item.model);
+      });
+      menuEl.appendChild(row);
+    });
+  }
+
+  const divider = document.createElement('div');
+  divider.className = 'chat-runtime-menu-divider';
+  menuEl.appendChild(divider);
+
+  const control = currentThinkingControl();
+  const thinkOptions = currentThinkingOptions();
+  const thinkSection = document.createElement('div');
+  thinkSection.className = 'chat-runtime-menu-section';
+  thinkSection.textContent = '思考';
+  menuEl.appendChild(thinkSection);
+
+  if (!runtimeHydrated || (runtimeInfoInflight && !thinkOptions.length)) {
+    const pendingThink = document.createElement('div');
+    pendingThink.className = 'chat-runtime-menu-item';
+    const thinkHint = runtimeFetchFailed
+      ? '读取失败，可再试'
+      : runtimeInfoInflight
+        ? '加载中…'
+        : '打开以重试';
+    pendingThink.innerHTML = `
+      <span class="chat-runtime-menu-item-label">状态</span>
+      <span class="chat-runtime-menu-item-value">${esc(thinkHint)}</span>
+    `;
+    menuEl.appendChild(pendingThink);
+  } else if (control === 'none' || !thinkOptions.length) {
+    const unsupported = document.createElement('div');
+    unsupported.className = 'chat-runtime-menu-item';
+    unsupported.innerHTML = `
+      <span class="chat-runtime-menu-item-label">状态</span>
+      <span class="chat-runtime-menu-item-value">不支持</span>
+    `;
+    menuEl.appendChild(unsupported);
+  } else {
+    const accepted = runtimeInfo.thinking;
+    if (accepted != null && accepted !== '') {
+      const liveRow = document.createElement('div');
+      liveRow.className = 'chat-runtime-menu-item';
+      const chain =
+        runtimeInfo.thinking_observed === true
+          ? '有 reasoning'
+          : runtimeInfo.thinking_observed === false
+            ? '无 reasoning'
+            : '';
+      liveRow.title = '本轮发出并接受的档位' + (chain ? ` · ${chain}` : '');
+      liveRow.innerHTML = `
+        <span class="chat-runtime-menu-item-label">本轮</span>
+        <span class="chat-runtime-menu-item-value">${esc(
+          (thinkingOptionLabel(accepted) || accepted) + (chain ? ` · ${chain}` : '')
+        )}</span>
+      `;
+      menuEl.appendChild(liveRow);
+    }
+    const selected = selectedThinkingMode();
+    thinkOptions.forEach((opt) => {
+      const row = document.createElement('div');
+      const isSelected = opt.id === selected;
+      row.className =
+        'chat-runtime-menu-item clickable thinking-level' +
+        (isSelected ? ' selected' : '');
+      // Catalog label only — no hardcoded left-hand「选项」column.
+      row.innerHTML = `
+        <span class="chat-runtime-menu-item-value">${esc(opt.label || opt.id)}</span>
+      `;
+      row.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectSessionThinking(opt.id);
+      });
+      menuEl.appendChild(row);
+    });
+  }
+
+  // Occupancy uses pre-send estimate + effective input budget — never turn totals.
+  const usedRaw =
+    runtimeInfo.context_input_estimated != null
+      ? runtimeInfo.context_input_estimated
+      : runtimeInfo.context_tokens_estimated != null
+        ? runtimeInfo.context_tokens_estimated
+        : runtimeInfo.context_tokens_used;
+  const budgetRaw =
+    runtimeInfo.effective_input_budget != null
+      ? runtimeInfo.effective_input_budget
+      : runtimeInfo.workspace_input_budget;
+  const budgetLabel =
+    runtimeInfo.effective_input_budget_source === 'model_window'
+      ? '模型输入预算'
+      : '工作区输入预算';
+  const ctx = formatContextDisplay(
+    usedRaw,
+    budgetRaw,
+    runtimeInfo.context_input_approximate !== false &&
+      runtimeInfo.context_tokens_approximate !== false
+  );
+  if (ctx) {
+    const ctxItem = document.createElement('div');
+    ctxItem.className = 'chat-runtime-menu-item';
+    ctxItem.title = ctx.full + ' · ' + budgetLabel;
+    ctxItem.innerHTML = `
+      <span class="chat-runtime-menu-item-label">${esc(budgetLabel)}</span>
+      <span class="chat-runtime-menu-item-value">${esc(ctx.display)}</span>
+    `;
+    menuEl.appendChild(ctxItem);
+  }
+}
+
+function selectSessionModel(provider, model) {
+  sessionPrefs.provider = provider || null;
+  sessionPrefs.model = model || null;
+  const match = findModelEntry(provider, model);
+  const modes = (match && match.thinking_modes) || [];
+  if (
+    !match ||
+    match.thinking_control === 'none' ||
+    !modes.length ||
+    (sessionPrefs.thinking && !modes.includes(sessionPrefs.thinking))
+  ) {
+    sessionPrefs.thinking = null;
+  }
+  sessionPrefs.initialized = true;
+  // Model switch changes the denominator — clear stale occupancy numerator.
+  clearContextOccupancyState();
+  if (match && match.context_window) {
+    runtimeInfo.model_context_window = Number(match.context_window) || null;
+  } else if (match && match.context_window_tokens) {
+    runtimeInfo.model_context_window =
+      Number(match.context_window_tokens) || null;
+  } else {
+    runtimeInfo.model_context_window = null;
+  }
+  // Recompute effective budget from catalog + workspace fields already known.
+  const reserve = Number(runtimeInfo.output_reserve_tokens) || 0;
+  const workspace = Number(runtimeInfo.workspace_input_budget) || null;
+  const win = runtimeInfo.model_context_window;
+  if (win && win > 0) {
+    const modelInput = Math.max(win - reserve, 0);
+    if (workspace && workspace > 0) {
+      const effective = Math.min(modelInput, workspace);
+      runtimeInfo.effective_input_budget = effective;
+      runtimeInfo.effective_input_budget_source =
+        effective === modelInput ? 'model_window' : 'workspace_budget';
+    } else {
+      runtimeInfo.effective_input_budget = modelInput;
+      runtimeInfo.effective_input_budget_source = 'model_window';
+    }
+  } else if (workspace && workspace > 0) {
+    runtimeInfo.effective_input_budget = workspace;
+    runtimeInfo.effective_input_budget_source = 'workspace_budget';
+  }
+  renderRuntimeStatus();
+  closeRuntimeMenu();
+  persistSessionPrefs();
+}
+
+function selectSessionThinking(modeId) {
+  const options = currentThinkingOptions();
+  const ids = options.map((o) => o.id);
+  if (!ids.includes(modeId)) return;
+  const current = effectiveSession();
+  sessionPrefs.provider = current.provider;
+  sessionPrefs.model = current.model;
+  sessionPrefs.thinking = modeId;
+  sessionPrefs.initialized = true;
+  renderRuntimeStatus();
+  closeRuntimeMenu();
+  persistSessionPrefs();
+}
+
+function showPrefsBanner(text) {
+  const el = document.getElementById('prefs-banner');
+  if (!el) return;
+  const msg = String(text || '').trim();
+  if (!msg) {
+    hidePrefsBanner();
+    return;
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function hidePrefsBanner() {
+  const el = document.getElementById('prefs-banner');
+  if (!el) return;
+  el.textContent = '';
+  el.classList.remove('show');
+}
+
+function applyWorkspacePrefs(prefs, meta) {
+  const p = prefs || {};
+  sessionPrefs.provider = p.provider || null;
+  sessionPrefs.model = p.model || null;
+  sessionPrefs.thinking = p.thinking || null;
+  sessionPrefs.initialized = true;
+  if (meta && meta.model_fallback && meta.prefs_warning) {
+    showPrefsBanner(meta.prefs_warning);
+  } else if (meta && meta.prefs_warning) {
+    showPrefsBanner(meta.prefs_warning);
+  } else {
+    hidePrefsBanner();
+  }
+  renderRuntimeStatus();
+}
+
+async function persistSessionPrefs() {
+  if (!currentActor) return;
+  try {
+    const resp = await fetch('/v1/docs/personal/chat/prefs', {
+      method: 'POST',
+      headers: actorHeaders(),
+      body: JSON.stringify({
+        provider: sessionPrefs.provider,
+        model: sessionPrefs.model,
+        thinking: sessionPrefs.thinking,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      console.error('Failed to save prefs:', data);
+      return;
+    }
+    if (data.prefs) {
+      applyWorkspacePrefs(data.prefs, {
+        model_fallback: data.model_fallback,
+        prefs_warning: data.prefs_warning,
+      });
+    }
+  } catch (e) {
+    console.error('Failed to save prefs:', e);
+  }
+}
+
+function renderSessionMessages(messages) {
+  const thread = document.getElementById('chat-thread');
+  thread.innerHTML = '';
+  chatHistory = [];
+  const list = Array.isArray(messages) ? messages : [];
+  for (const item of list) {
+    if (!item || !item.role) continue;
+    const role = String(item.role);
+    if (role !== 'user' && role !== 'assistant') continue;
+    appendChatBubble(role, item.content || '', '', {
+      messageId: item.id || '',
+      quote: item.quote || null,
+    });
+  }
+}
+
+function chatScopeQuery() {
+  return '?document_id=' + encodeURIComponent(currentDocumentId || '');
+}
+
+function applySessionPayload(session, { preserveDocumentQuote = false } = {}) {
+  chatViewVersion += 1;
+  currentSessionId = session?.id ? String(session.id) : null;
+  const titleEl = document.getElementById('chat-session-title');
+  if (titleEl) {
+    titleEl.textContent = session?.title || '新对话';
+    titleEl.title = titleEl.textContent;
+  }
+  clearContextOccupancyState();
+  const input = document.getElementById('chat-input');
+  input.value = '';
+  input.style.height = 'auto';
+  setChatSending(false);
+  if (!preserveDocumentQuote || quoteDraft?.source_type !== 'document') clearQuoteDraft();
+  document.getElementById('chat-update-auth-checkbox').checked = false;
+  hideQuoteFloatBtn();
+  quoteSelectionSnapshot = null;
+  renderSessionMessages(session?.messages || []);
+  renderChatSessions();
+  renderRuntimeStatus();
+}
+
+function beginChatScopeChange() {
+  chatNavigation += 1;
+  chatScopeLoading = true;
+  updateChatContext(null);
+  sessionList = [];
+  applySessionPayload(null, { preserveDocumentQuote: true });
+}
+
+async function loadChatWorkspace() {
+  if (!currentActor) return;
+  const navigation = ++chatNavigation;
+  chatScopeLoading = true;
+  setChatSending(false);
+  try {
+    const resp = await fetch('/v1/docs/personal/chat/workspace' + chatScopeQuery(), {
+      headers: actorHeaders(),
+    });
+    const data = await resp.json();
+    if (navigation !== chatNavigation) return;
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+    sessionList = Array.isArray(data.sessions) ? data.sessions : [];
+    if (data.prefs) {
+      applyWorkspacePrefs(data.prefs, {
+        model_fallback: data.model_fallback,
+        prefs_warning: data.prefs_warning,
+      });
+    }
+    applySessionPayload(data.session, { preserveDocumentQuote: true });
+  } catch (e) {
+    if (navigation !== chatNavigation) return;
+    console.error('Failed to load chat workspace:', e);
+    showPrefsBanner('无法恢复会话记录：' + e.message);
+  } finally {
+    if (navigation === chatNavigation) {
+      chatScopeLoading = false;
+      setChatSending(false);
+    }
+  }
+}
+
+async function createNewChatSession() {
+  if (!currentActor || chatScopeLoading) return;
+  if (currentDocumentId) {
+    chatNavigation += 1;
+    applySessionPayload(null, { preserveDocumentQuote: true });
+    setChatSidebarOpen(false);
+    document.getElementById('chat-input').focus();
+    return;
+  }
+  const navigation = ++chatNavigation;
+  try {
+    const resp = await fetch('/v1/docs/personal/chat/sessions', {
+      method: 'POST',
+      headers: actorHeaders(),
+      body: JSON.stringify({}),
+    });
+    const data = await resp.json();
+    if (navigation !== chatNavigation) return;
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+    if (data.session) {
+      applySessionPayload(data.session);
+    }
+    setChatSidebarOpen(false);
+    document.getElementById('chat-input').focus();
+    await refreshSessionList();
+  } catch (e) {
+    if (navigation !== chatNavigation) return;
+    console.error('Failed to create chat session:', e);
+    appendChatBubble('assistant', '无法新建对话：' + e.message, 'error', {
+      system: true,
+    });
+  }
+}
+
+async function refreshSessionList() {
+  if (!currentActor) return;
+  const navigation = chatNavigation;
+  try {
+    const resp = await fetch('/v1/docs/personal/chat/sessions' + chatScopeQuery(), {
+      headers: actorHeaders(),
+    });
+    const data = await resp.json();
+    if (navigation !== chatNavigation) return;
+    if (!resp.ok) return;
+    sessionList = Array.isArray(data.sessions) ? data.sessions : [];
+    renderChatSessions();
+  } catch (_e) {
+    /* ignore list refresh errors */
+  }
+}
+
+async function openChatSession(sessionId) {
+  if (!currentActor || !sessionId || chatScopeLoading) return;
+  const navigation = ++chatNavigation;
+  try {
+    const resp = await fetch(
+      '/v1/docs/personal/chat/sessions/' + encodeURIComponent(sessionId) + chatScopeQuery(),
+      { headers: actorHeaders() }
+    );
+    const data = await resp.json();
+    if (navigation !== chatNavigation) return;
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+    if (data.session) {
+      applySessionPayload(data.session);
+    }
+    if (document.querySelector('.chat-panel').classList.contains('history-open')) {
+      setChatSidebarOpen(false);
+      const toggle = document.getElementById('btn-chat-history');
+      if (toggle.getClientRects().length) toggle.focus();
+    }
+  } catch (e) {
+    if (navigation !== chatNavigation) return;
+    console.error('Failed to open chat session:', e);
+    showPrefsBanner('无法打开历史会话：' + e.message);
+  }
+}
+
+function setChatSidebarOpen(open) {
+  document.querySelector('.chat-panel').classList.toggle('history-open', open);
+  document.getElementById('btn-chat-history').setAttribute('aria-expanded', String(open));
+}
+
+function renderChatSessions() {
+  document.getElementById('chat-scope-title').textContent = currentDocumentId ? '文档会话' : '通用会话';
+  const list = document.getElementById('chat-session-list');
+  const focusedSessionId = list.contains(document.activeElement)
+    ? document.activeElement.dataset.sessionId
+    : null;
+  list.replaceChildren();
+  if (!sessionList.length) {
+    const empty = document.createElement('div');
+    empty.className = 'chat-history-empty';
+    empty.textContent = '暂无会话';
+    list.appendChild(empty);
+    return;
+  }
+  for (const item of sessionList) {
+    const active = item.id === currentSessionId;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chat-history-item' + (active ? ' active' : '');
+    btn.dataset.sessionId = item.id;
+    btn.textContent = item.title || '对话';
+    btn.title = btn.textContent;
+    if (active) {
+      btn.setAttribute('aria-current', 'true');
+      const title = document.getElementById('chat-session-title');
+      title.textContent = btn.textContent;
+      title.title = btn.title;
+    }
+    btn.addEventListener('click', () => openChatSession(item.id));
+    list.appendChild(btn);
+    if (item.id === focusedSessionId) btn.focus();
+  }
+}
+
+function renderRuntimeStatus() {
+  renderRuntimeSummary();
+  renderRuntimeMenu();
+  renderCtxMeter();
+}
+
+function isRuntimeMenuOpen() {
+  const menuEl = document.getElementById('chat-runtime-menu');
+  return !!(menuEl && !menuEl.classList.contains('hidden'));
+}
+
+function refreshRuntimeCatalog() {
+  // Shared entry used by identity confirm and by opening the summary menu.
+  return checkLlmAvailability();
+}
+
+function openRuntimeMenu() {
+  const menuEl = document.getElementById('chat-runtime-menu');
+  if (menuEl) menuEl.classList.remove('hidden');
+  const pending = refreshRuntimeCatalog();
+  if (pending && typeof pending.then === 'function') {
+    pending.finally(() => {
+      if (isRuntimeMenuOpen()) renderRuntimeStatus();
+    });
+  }
+}
+
+function closeRuntimeMenu() {
+  const menuEl = document.getElementById('chat-runtime-menu');
+  if (menuEl) menuEl.classList.add('hidden');
+}
+
+function toggleRuntimeMenu() {
+  // Summary button path — refresh whenever the menu goes from closed → open.
+  const menuEl = document.getElementById('chat-runtime-menu');
+  if (!menuEl) return;
+  const opening = menuEl.classList.contains('hidden');
+  if (opening) {
+    menuEl.classList.remove('hidden');
+    const pending = refreshRuntimeCatalog();
+    if (pending && typeof pending.then === 'function') {
+      pending.finally(() => {
+        if (isRuntimeMenuOpen()) renderRuntimeStatus();
+      });
+    }
+  } else {
+    menuEl.classList.add('hidden');
+  }
+}
+
+function sessionChatOverrides() {
+  if (!runtimeInfo.llm_available) return {};
+  const current = effectiveSession();
+  const payload = {};
+  if (current.provider) payload.provider = current.provider;
+  if (current.model) payload.model = current.model;
+  const mode = selectedThinkingMode();
+  if (currentThinkingControl() !== 'none' && mode) {
+    payload.thinking = mode;
+  }
+  return payload;
+}
+
+async function checkLlmAvailability() {
+  if (runtimeInfoInflight) return runtimeInfoInflight;
+
+  runtimeFetchFailed = false;
+  // Mark in-flight BEFORE the first redraw so the UI shows「加载中…」, not「点击重试».
+  const work = (async () => {
+    try {
+      const resp = await fetch('/v1/info');
+      if (!resp.ok) {
+        throw new Error('HTTP ' + resp.status);
+      }
+      const data = await resp.json();
+      // Successful HTTP+JSON — apply catalog and mark hydrated even if a
+      // single optional field mis-parses (applyRuntimeFields swallows that).
+      applyRuntimeFields(data);
+      runtimeHydrated = true;
+      runtimeFetchFailed = false;
+      renderRuntimeStatus();
+
+      const banner = document.getElementById('llm-banner');
+      if (runtimeHydrated && !llmAvailable) {
+        banner.classList.add('show');
+        showChatDisabled();
+      } else if (llmAvailable) {
+        banner.classList.remove('show');
+      }
+    } catch (e) {
+      console.error('Failed to check LLM availability:', e);
+      // Keep the last successful runtime (models, thinking, context). Never
+      // force llm_available=false or wipe available_models on a transient miss.
+      if (!runtimeHydrated) runtimeFetchFailed = true;
+      renderRuntimeStatus();
+    } finally {
+      runtimeInfoInflight = null;
+      // If the menu stayed open across the fetch, redraw with the settled state.
+      if (isRuntimeMenuOpen()) renderRuntimeStatus();
+    }
+  })();
+  runtimeInfoInflight = work;
+  renderRuntimeSummary();
+  return work;
+}
+
+// ===== Document Functions =====
+function docsFilterActive() {
+  return !!(String(docsQuery || '').trim() || String(docsTagFilter || '').trim());
+}
+
+function renderDocsFilterBar() {
+  const bar = document.getElementById('docs-filter-bar');
+  if (!bar) return;
+  const q = String(docsQuery || '').trim();
+  const tag = PKR.normalizeTag ? PKR.normalizeTag(docsTagFilter) : String(docsTagFilter || '').trim();
+  if (!q && !tag) {
+    bar.classList.remove('show');
+    bar.innerHTML = '';
+    return;
+  }
+  const chips = [];
+  if (q) {
+    chips.push(`<span class="docs-filter-chip">关键词：${esc(q)}</span>`);
+  }
+  if (tag) {
+    chips.push(`<span class="docs-filter-chip">标签：${esc(tag)}</span>`);
+  }
+  chips.push(
+    `<button type="button" class="docs-filter-clear" id="docs-filter-clear">清除筛选</button>`
+  );
+  bar.innerHTML = chips.join('');
+  bar.classList.add('show');
+  document.getElementById('docs-filter-clear')?.addEventListener('click', clearDocsFilters);
+}
+
+function clearDocsFilters() {
+  docsQuery = '';
+  docsTagFilter = '';
+  const searchEl = document.getElementById('docs-search');
+  if (searchEl) searchEl.value = '';
+  renderDocsFilterBar();
+  loadDocuments();
+}
+
+function scheduleDocsSearch(value) {
+  docsQuery = String(value || '');
+  if (docsSearchTimer) clearTimeout(docsSearchTimer);
+  docsSearchTimer = setTimeout(() => {
+    docsSearchTimer = null;
+    loadDocuments();
+  }, 220);
+}
+
+function setDocsTagFilter(tag) {
+  docsTagFilter = PKR.normalizeTag ? PKR.normalizeTag(tag) : String(tag || '').trim();
+  renderDocsFilterBar();
+  loadDocuments();
+}
+
+async function loadDocuments() {
+  const seq = ++docsFetchSeq;
+  const url = PKR.documentsQueryUrl
+    ? PKR.documentsQueryUrl('/v1/docs/personal/documents', {
+        q: docsQuery,
+        tag: docsTagFilter,
+      })
+    : '/v1/docs/personal/documents';
+  try {
+    const headers = actorHeaders();
+    delete headers['Content-Type'];
+
+    const resp = await fetch(url, { headers });
+    const data = await resp.json();
+    if (!(PKR.shouldApplyDocsFetch || (() => true))(seq, docsFetchSeq)) {
+      return;
+    }
+
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+
+    documents = data.documents || data.bookmarks || data.sources || [];
+    if (!docsFilterActive()) {
+      docsLibraryCount = documents.length;
+    }
+    renderDocsFilterBar();
+    renderDocuments();
+  } catch (e) {
+    if (!(PKR.shouldApplyDocsFetch || (() => true))(seq, docsFetchSeq)) {
+      return;
+    }
+    console.error('Failed to load documents:', e);
+    renderDocumentsError(e.message);
+  }
+}
+
+function renderDocuments() {
+  closeDocumentMenu();
+  const container = document.getElementById('docs-list');
+  const countEl = document.getElementById('doc-count');
+  const empty = PKR.docsListEmptyState
+    ? PKR.docsListEmptyState({
+        libraryCount: docsLibraryCount,
+        resultCount: documents.length,
+        q: docsQuery,
+        tag: docsTagFilter,
+      })
+    : null;
+
+  countEl.textContent = `(${documents.length})`;
+
+  if (empty && empty.kind !== 'ok') {
+    container.innerHTML = `<div class="docs-empty">${esc(empty.message)}</div>`;
+    return;
+  }
+
+  if (documents.length === 0) {
+    container.innerHTML = `
+      <div class="docs-empty">
+        还没有文档，可以加入本地文件，或在右侧对话中生成。
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = documents.map(doc => {
+    const fileSource = doc.source_relative_path || doc.filename;
+    const source = doc.url
+      ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">${esc(truncateUrl(doc.url))}</a>`
+      : (fileSource ? esc(fileSource) : '本地');
+
+    const date = formatDate(doc.updated_at || doc.ingested_at || '');
+    const isActive = currentDocumentId === doc.id;
+    const tags = Array.isArray(doc.tags) ? doc.tags.slice(0, 4) : [];
+    const tagsHtml = tags.length
+      ? `<div class="doc-item-tags">${tags
+          .map(
+            (t) =>
+              `<button type="button" class="doc-tag" data-tag="${esc(t)}" title="${esc(t)}">${esc(t)}</button>`
+          )
+          .join('')}</div>`
+      : '';
+
+    return `
+      <div class="doc-item ${isActive ? 'active' : ''}" data-id="${esc(doc.id)}">
+        <button type="button" class="doc-open" aria-haspopup="menu" aria-expanded="false"${isActive ? ' aria-current="true"' : ''}>
+          <span class="doc-item-title">${esc(doc.title || '未命名文档')}</span>
+        </button>
+        <div class="doc-item-meta"${doc.source_relative_path ? ` title="${esc(fileSource)}"` : ''}>${source} · ${date}</div>
+        ${tagsHtml}
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.doc-open').forEach(button => {
+    button.addEventListener('click', async () => {
+      const docId = button.closest('.doc-item').dataset.id;
+      const opened = await openDocument(docId);
+      if (opened && currentDocumentId === docId) {
+        document.getElementById('article-title')?.focus();
+      }
+    });
+  });
+  container.querySelectorAll('.doc-item .doc-tag').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setDocsTagFilter(btn.dataset.tag || btn.textContent || '');
+    });
+  });
+}
+
+function truncateUrl(url) {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname.length > 20 ? parsed.pathname.slice(0, 20) + '...' : parsed.pathname;
+    return parsed.hostname + path;
+  } catch {
+    return url.length > 40 ? url.slice(0, 40) + '...' : url;
+  }
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const diffMs = now - d;
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return '刚刚';
+  if (diffMins < 60) return `${diffMins} 分钟前`;
+  if (diffHours < 24) return `${diffHours} 小时前`;
+  if (diffDays < 7) return `${diffDays} 天前`;
+
+  const month = d.getMonth() + 1;
+  const day = d.getDate();
+  return `${month}/${day}`;
+}
+
+function renderDocumentsError(message) {
+  closeDocumentMenu();
+  const container = document.getElementById('docs-list');
+  container.innerHTML = `
+    <div class="docs-empty">
+      加载失败：${esc(message)}
+    </div>
+  `;
+}
+
+function showDocsStatus(message, type = 'loading') {
+  const status = document.getElementById('docs-status');
+  status.textContent = message;
+  status.className = `docs-status show ${type}`;
+  setTimeout(() => {
+    status.classList.remove('show');
+  }, 3000);
+}
+
+async function openDocument(docId, canApply = () => true) {
+  const actor = currentActor;
+  const request = ++documentRequest;
+  const changed = docId !== currentDocumentId;
+  currentDocumentId = docId;
+  if (changed) beginChatScopeChange();
+  updateChatUpdateAuthUI();
+  const isCurrent = () =>
+    canApply() && request === documentRequest && actor === currentActor && docId === currentDocumentId;
+
+  try {
+    const headers = actorHeaders();
+    delete headers['Content-Type'];
+
+    const resp = await fetch(`/v1/docs/personal/documents/${encodeURIComponent(docId)}`, { headers });
+    const data = await resp.json();
+    if (!isCurrent()) return;
+
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+
+    const doc = data.document || data.bookmark || {};
+    currentDocument = doc; // Store full document with body
+    renderDocumentDetail(doc);
+    setDocumentReaderOpen(true);
+    if (document.querySelector('.workspace-main').dataset.tab === 'docs') {
+      setWorkspaceTab('detail');
+    }
+    renderDocuments(); // Update active state
+    updateChatContext(doc); // Show reading context in chat
+    updateChatUpdateAuthUI(); // Show/hide authorization checkbox
+    if (changed) await loadChatWorkspace();
+    if (!isCurrent()) return;
+    return true;
+  } catch (e) {
+    if (!isCurrent()) return;
+    console.error('Failed to load document:', e);
+    alert('无法加载文档：' + e.message);
+    if (changed) closeDetail();
+  }
+}
+
+function renderDocumentDetail(doc) {
+  const fileSource = doc.source_relative_path || doc.filename;
+  const source = doc.url
+    ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">${esc(doc.url)}</a>`
+    : (fileSource ? esc(fileSource) : '本地');
+
+  const dateInfo = formatDate(doc.updated_at || doc.ingested_at || '');
+  const summary = (doc.summary || '').trim();
+  const body = (doc.body || '').trim();
+  const tags = Array.isArray(doc.tags) ? doc.tags : [];
+  const tagsHtml = tags.length
+    ? `<div class="detail-tags">${tags
+        .map((t) => `<span class="detail-tag">${esc(t)}</span>`)
+        .join('')}</div>`
+    : '';
+
+  // Show edit button
+  document.getElementById('btn-edit-doc').classList.remove('hidden');
+  document.getElementById('btn-close-detail').classList.remove('hidden');
+
+  let content = '';
+
+  if (body) {
+    // Try to render as markdown
+    content = renderMarkdown(body);
+  } else {
+    content = '<p>（无正文）</p>';
+  }
+
+  document.getElementById('detail-body').innerHTML = `
+    <div class="article-header">
+      <div class="article-header-top">
+        <h2 class="article-title" id="article-title" tabindex="-1">${esc(doc.title || '未命名文档')}</h2>
+        <div class="article-actions">
+          <button type="button" id="btn-version-history" class="btn-sm">版本历史</button>
+        </div>
+      </div>
+      ${summary ? `<div class="article-lead">${esc(summary)}</div>` : ''}
+      ${tagsHtml}
+      <div class="article-meta">${source} · ${dateInfo}</div>
+    </div>
+    <div class="article-content">
+      ${content}
+    </div>
+  `;
+
+  document.getElementById('btn-version-history').addEventListener('click', showVersionHistory);
+}
+
+const documentMenu = document.getElementById('doc-context-menu');
+const documentMenuDelete = document.getElementById('doc-context-delete');
+let documentMenuTarget = null;
+
+function openDocumentMenu(row, position) {
+  const doc = documents.find(item => item.id === row.dataset.id);
+  if (!currentActor || !doc) return;
+  closeDocumentMenu();
+
+  const trigger = row.querySelector('.doc-open');
+  const anchor = trigger.getBoundingClientRect();
+  const { x, y } = position || { x: anchor.left, y: anchor.bottom };
+  documentMenuTarget = { doc, trigger };
+  trigger.setAttribute('aria-expanded', 'true');
+  documentMenu.style.left = '0px';
+  documentMenu.style.top = '0px';
+  documentMenu.hidden = false;
+  const margin = 4;
+  documentMenu.style.left = `${Math.max(margin, Math.min(x, innerWidth - documentMenu.offsetWidth - margin))}px`;
+  documentMenu.style.top = `${Math.max(margin, Math.min(y, innerHeight - documentMenu.offsetHeight - margin))}px`;
+  documentMenuDelete.focus({ preventScroll: true });
+}
+
+function closeDocumentMenu(restoreFocus = false) {
+  if (!documentMenuTarget) return;
+  const { trigger } = documentMenuTarget;
+  documentMenuTarget = null;
+  documentMenu.hidden = true;
+  trigger.setAttribute('aria-expanded', 'false');
+  if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+}
+
+async function deleteDocument(doc) {
+  if (!currentActor) return;
+  const actor = currentActor;
+  const request = documentRequest;
+  const isCurrent = () => actor === currentActor && currentDocumentId === doc.id
+    && documentRequest === request;
+  const title = doc.title || '未命名文档';
+  if (!confirm(`永久删除「${title}」？正文和所有版本都会删除，无法恢复。`)) return;
+
+  try {
+    const resp = await fetch(`/v1/docs/personal/documents/${encodeURIComponent(doc.id)}/delete`, {
+      method: 'POST',
+      headers: actorHeaders(),
+      body: JSON.stringify({ base_revision: doc.revision }),
+    });
+    const data = await resp.json();
+    if (actor !== currentActor) return;
+    if (resp.status === 409) {
+      if (isCurrent()) openDocument(doc.id);
+      loadDocuments();
+    }
+    if (!resp.ok && resp.status !== 404) {
+      throw new Error(data.error?.message || resp.statusText);
+    }
+    if (quoteDraft?.source_type === 'document' && quoteDraft.document_id === doc.id) clearQuoteDraft();
+    const rowHasFocus = document.activeElement?.closest('.doc-item')?.dataset.id === doc.id;
+    documents = documents.filter(item => item.id !== doc.id);
+    if (currentDocumentId === doc.id) closeDetail();
+    else {
+      renderDocuments();
+      if (rowHasFocus) document.getElementById('docs-search').focus();
+    }
+    showDocsStatus(resp.ok ? `已删除「${title}」` : `「${title}」已不存在`, 'success');
+    await loadDocuments();
+  } catch (e) {
+    if (actor === currentActor) showDocsStatus(`删除失败：${e.message}`, 'error');
+  }
+}
+
+function renderMarkdown(text) {
+  let html = esc(text);
+
+  // Headers
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+  // Code blocks
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+
+  // Inline code
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  // Bold
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  // Links (already escaped; only allow http(s) targets)
+  html = html.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+  );
+
+  // Tables (simple markdown tables)
+  html = html.replace(/(\|.+\|[\r\n]+\|[-:\| ]+\|[\r\n]+(?:\|.+\|[\r\n]*)+)/g, (match) => {
+    const lines = match.trim().split('\n');
+    if (lines.length < 2) return match;
+
+    const headers = lines[0].split('|').filter(c => c.trim()).map(c => c.trim());
+    const rows = lines.slice(2).map(line =>
+      line.split('|').filter(c => c.trim()).map(c => c.trim())
+    );
+
+    let table = '<table><thead><tr>';
+    headers.forEach(h => table += `<th>${h}</th>`);
+    table += '</tr></thead><tbody>';
+    rows.forEach(row => {
+      table += '<tr>';
+      row.forEach(cell => table += `<td>${cell}</td>`);
+      table += '</tr>';
+    });
+    table += '</tbody></table>';
+    return table;
+  });
+
+  // Wrap each contiguous list separately and leave code block contents intact.
+  html = html.replace(/<pre><code>[\s\S]*?<\/code><\/pre>|(?:^[-*] [^\r\n]+(?:\r?\n|$))+/gm, (block) => {
+    if (block.startsWith('<pre>')) return block;
+    const items = block.trimEnd().replace(/^[-*] (.+)$/gm, '<li>$1</li>');
+    return '\n\n<ul>' + items + '</ul>\n\n';
+  });
+
+  // Paragraphs
+  html = html.split('\n\n').map(para => {
+    para = para.trim();
+    if (!para) return '';
+    if (para.startsWith('<h') || para.startsWith('<ul') || para.startsWith('<pre') || para.startsWith('<li>') || para.startsWith('<table')) {
+      return para;
+    }
+    return `<p>${para.replace(/\n/g, '<br>')}</p>`;
+  }).join('\n');
+
+  return html;
+}
+
+function markdownToPlain(text) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = renderMarkdown(String(text ?? ''));
+  return String(tmp.textContent || tmp.innerText || '')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function copyChatText(text, btn) {
+  const value = String(text ?? '');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    if (btn) {
+      const prev = btn.textContent;
+      btn.textContent = '已复制';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = prev;
+        btn.classList.remove('copied');
+      }, 1200);
+    }
+  } catch (err) {
+    console.error('复制失败:', err);
+    if (btn) {
+      const prev = btn.textContent;
+      btn.textContent = '复制失败';
+      setTimeout(() => { btn.textContent = prev; }, 1200);
+    }
+  }
+}
+
+function attachAssistantCopyActions(bubble, rawMarkdown, { plainOnly = false } = {}) {
+  const actions = document.createElement('div');
+  actions.className = 'chat-bubble-actions';
+
+  const btnPlain = document.createElement('button');
+  btnPlain.type = 'button';
+  btnPlain.className = 'chat-copy-btn';
+  btnPlain.textContent = '复制正文';
+  btnPlain.addEventListener('click', () => {
+    const plain = plainOnly ? String(rawMarkdown ?? '') : markdownToPlain(rawMarkdown);
+    copyChatText(plain, btnPlain);
+  });
+  actions.appendChild(btnPlain);
+
+  if (!plainOnly) {
+    const btnMd = document.createElement('button');
+    btnMd.type = 'button';
+    btnMd.className = 'chat-copy-btn';
+    btnMd.textContent = '复制 Markdown';
+    btnMd.addEventListener('click', () => copyChatText(rawMarkdown, btnMd));
+    actions.appendChild(btnMd);
+  }
+
+  bubble.appendChild(actions);
+}
+
+function closeDetail() {
+  documentRequest += 1;
+  const wasOpen = currentDocumentId;
+  currentDocumentId = null;
+  currentDocument = null;
+  setDocumentReaderOpen(false);
+  if (document.querySelector('.workspace-main').dataset.tab === 'detail') {
+    setWorkspaceTab('docs');
+  }
+  document.getElementById('detail-body').replaceChildren();
+  document.getElementById('btn-edit-doc').classList.add('hidden');
+  document.getElementById('btn-close-detail').classList.add('hidden');
+  updateChatContext(null); // Clear reading context
+  updateChatUpdateAuthUI(); // Hide authorization checkbox
+  renderDocuments();
+  if (wasOpen) {
+    beginChatScopeChange();
+    loadChatWorkspace();
+    const previous = document.querySelector(`.doc-item[data-id="${CSS.escape(wasOpen)}"] .doc-open`);
+    (previous || document.getElementById('docs-search')).focus();
+  }
+}
+
+function updateChatContext(doc) {
+  const contextEl = document.getElementById('chat-context');
+  if (!doc) {
+    contextEl.classList.remove('show');
+    contextEl.innerHTML = '';
+    return;
+  }
+
+  contextEl.classList.add('show');
+  contextEl.innerHTML = `
+    <div class="chat-context-label">正在阅读</div>
+    <div class="chat-context-title">${esc(doc.title || '未命名文档')}</div>
+  `;
+}
+
+function editDocument(doc = currentDocument, draft = doc) {
+  if (!currentDocumentId || !doc) return;
+
+  const initialTags = PKR.normalizeTags
+    ? PKR.normalizeTags(draft.tags || [])
+    : Array.isArray(draft.tags)
+      ? draft.tags
+      : [];
+
+  // Lock in baseline revision when entering edit mode
+  editBaseline.documentId = currentDocumentId;
+  editBaseline.actorId = currentActor;
+  editBaseline.baseRevision = doc.revision;
+  editBaseline.draft = {
+    title: draft.title || '',
+    summary: draft.summary || '',
+    body: draft.body || '',
+    tags: initialTags.slice()
+  };
+  editBaseline.isEditing = true;
+
+  document.getElementById('detail-body').innerHTML = `
+    <div class="detail-edit">
+      <label>标题</label>
+      <input type="text" id="edit-title" value="${esc(editBaseline.draft.title)}">
+
+      <label>摘要</label>
+      <textarea id="edit-summary" rows="3">${esc(editBaseline.draft.summary)}</textarea>
+
+      <label>标签</label>
+      <div class="tag-edit-list" id="edit-tags-list"></div>
+      <div class="tag-edit-input-row">
+        <input type="text" id="edit-tag-input" placeholder="输入标签后回车添加" autocomplete="off">
+        <button type="button" class="btn-sm" id="btn-add-tag">添加</button>
+      </div>
+
+      <label>正文</label>
+      <textarea id="edit-body" rows="15">${esc(editBaseline.draft.body)}</textarea>
+
+      <div class="detail-edit-actions">
+        <button class="btn-sm primary" id="btn-save-edit">保存</button>
+        <button class="btn-sm" id="btn-cancel-edit">取消</button>
+      </div>
+    </div>
+  `;
+
+  let editTags = editBaseline.draft.tags;
+  const listEl = document.getElementById('edit-tags-list');
+  const inputEl = document.getElementById('edit-tag-input');
+
+  function redrawEditTags() {
+    listEl.innerHTML = editTags
+      .map(
+        (t, idx) =>
+          `<span class="tag-edit-chip">${esc(t)}<button type="button" data-idx="${idx}" aria-label="删除">×</button></span>`
+      )
+      .join('');
+    listEl.querySelectorAll('button[data-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.idx);
+        editTags = editTags.filter((_, j) => j !== i);
+        redrawEditTags();
+      });
+    });
+  }
+
+  function addTagFromInput() {
+    const next = PKR.normalizeTags
+      ? PKR.normalizeTags([...(editTags || []), inputEl.value])
+      : [...editTags, String(inputEl.value || '').trim()].filter(Boolean);
+    editTags = next;
+    inputEl.value = '';
+    redrawEditTags();
+  }
+
+  redrawEditTags();
+  document.getElementById('btn-add-tag').addEventListener('click', addTagFromInput);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addTagFromInput();
+    }
+  });
+  document.getElementById('btn-save-edit').addEventListener('click', () =>
+    saveDocumentEdit(editTags)
+  );
+  document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+    editBaseline.isEditing = false;
+    conflictState.isActive = false;
+    openDocument(currentDocumentId);
+  });
+}
+
+async function saveDocumentEdit(tagsOverride) {
+  if (!currentDocumentId) return;
+
+  const title = document.getElementById('edit-title').value;
+  const summary = document.getElementById('edit-summary').value;
+  const body = document.getElementById('edit-body').value;
+  const tags = PKR.normalizeTags
+    ? PKR.normalizeTags(tagsOverride || [])
+    : Array.isArray(tagsOverride)
+      ? tagsOverride
+      : [];
+
+  try {
+    const payload = { title, summary, body, tags };
+
+    // Submit base_revision to detect conflicts
+    if (editBaseline.baseRevision !== null) {
+      payload.base_revision = editBaseline.baseRevision;
+    }
+
+    const resp = await fetch(`/v1/docs/personal/documents/${encodeURIComponent(currentDocumentId)}`, {
+      method: 'POST',
+      headers: actorHeaders(),
+      body: JSON.stringify(payload)
+    });
+
+    const data = await resp.json();
+
+    if (resp.status === 409 && data.error && data.error.code === 'version_conflict') {
+      // Conflict detected: show comparison UI, keep draft intact
+      conflictState.isActive = true;
+      conflictState.documentId = currentDocumentId;
+      conflictState.currentRevision = data.error.current_revision;
+      conflictState.conflictData = {
+        title,
+        summary,
+        body,
+        tags
+      };
+
+      // Fetch the current version to show side-by-side
+      try {
+        const latestResp = await fetch(
+          `/v1/docs/personal/documents/${encodeURIComponent(currentDocumentId)}`,
+          { headers: actorHeaders() }
+        );
+        const latestData = await latestResp.json();
+        if (latestData.ok && latestData.document) {
+          showConflictComparison(latestData.document);
+        }
+      } catch (e) {
+        console.error('Failed to fetch latest version:', e);
+      }
+      return;
+    }
+
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+
+    // Save successful: clear conflict state and baseline, reload
+    editBaseline.isEditing = false;
+    conflictState.isActive = false;
+
+    await loadDocuments();
+    await openDocument(currentDocumentId);
+
+    appendChatBubble('assistant', '已保存', 'success');
+  } catch (e) {
+    console.error('Failed to save document:', e);
+    alert('保存失败：' + e.message);
+  }
+}
+
+
+
+// ===== Conflict Resolution UI =====
+function showConflictComparison(currentDoc) {
+  const draft = conflictState.conflictData;
+  if (!draft) return;
+
+  document.getElementById('detail-body').innerHTML = `
+    <div class="detail-conflict">
+      <div class="conflict-banner">
+        <div class="conflict-icon">⚠️</div>
+        <div class="conflict-message">
+          <strong>文档已被更新</strong>
+          <p>您的修改基于第 ${editBaseline.baseRevision} 版，但文档已经更新到第 ${conflictState.currentRevision} 版。
+          请查看最新版本和您的草稿，然后重新保存。</p>
+        </div>
+      </div>
+
+      <div class="conflict-panels">
+        <div class="conflict-panel">
+          <h3>您的草稿</h3>
+          <div class="conflict-content">
+            <div class="conflict-field">
+              <label>标题</label>
+              <div class="conflict-value">${esc(draft.title || '（未命名）')}</div>
+            </div>
+            <div class="conflict-field">
+              <label>摘要</label>
+              <div class="conflict-value">${esc(draft.summary || '（无）')}</div>
+            </div>
+            <div class="conflict-field">
+              <label>标签</label>
+              <div class="conflict-value">${draft.tags.length ? draft.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('') : '（无）'}</div>
+            </div>
+            <div class="conflict-field">
+              <label>正文</label>
+              <div class="conflict-preview">${esc(draft.body || '（无）').replace(/\n/g, '<br>')}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="conflict-panel">
+          <h3>最新版本（第 ${currentDoc.revision} 版）</h3>
+          <div class="conflict-content">
+            <div class="conflict-field">
+              <label>标题</label>
+              <div class="conflict-value">${esc(currentDoc.title || '（未命名）')}</div>
+            </div>
+            <div class="conflict-field">
+              <label>摘要</label>
+              <div class="conflict-value">${esc(currentDoc.summary || '（无）')}</div>
+            </div>
+            <div class="conflict-field">
+              <label>标签</label>
+              <div class="conflict-value">${(currentDoc.tags || []).length ? (currentDoc.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('') : '（无）'}</div>
+            </div>
+            <div class="conflict-field">
+              <label>正文</label>
+              <div class="conflict-preview">${esc(currentDoc.body || '（无）').replace(/\n/g, '<br>')}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="conflict-actions">
+        <button class="btn-sm" id="btn-conflict-discard">放弃修改，使用最新版</button>
+        <button class="btn-sm primary" id="btn-conflict-edit">继续编辑我的草稿</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-conflict-discard').addEventListener('click', () => {
+    editBaseline.isEditing = false;
+    conflictState.isActive = false;
+    openDocument(currentDocumentId);
+  });
+
+  document.getElementById('btn-conflict-edit').addEventListener('click', () => {
+    conflictState.isActive = false;
+    editDocument(currentDoc, draft);
+  });
+}
+
+// ===== Version History UI =====
+async function showVersionHistory(options = {}) {
+  if (!currentDocumentId) return;
+
+  if (editBaseline.isEditing) {
+    if (!confirm('您有未保存的编辑。要放弃并查看历史吗？')) return;
+    editBaseline.isEditing = false;
+    conflictState.isActive = false;
+  }
+
+  // Capture document and actor at request time
+  const capturedDocId = currentDocumentId;
+  const capturedActor = currentActor;
+  const isCurrent = () => capturedDocId === currentDocumentId && capturedActor === currentActor;
+
+  try {
+    const resp = await fetch(
+      `/v1/docs/personal/documents/${encodeURIComponent(capturedDocId)}/revisions`,
+      { headers: actorHeaders() }
+    );
+    const data = await resp.json();
+    if (!isCurrent()) return;
+
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+
+    historyState.isOpen = true;
+    historyState.documentId = capturedDocId;
+    historyState.revisions = data.revisions || [];
+    const requestedRevision = Number(options.selectedRevision || 0);
+    const canRestoreSelection = historyState.revisions.some(
+      item => Number(item.revision) === requestedRevision
+    );
+    historyState.selectedRevision = canRestoreSelection ? requestedRevision : null;
+    historyState.previewMode = canRestoreSelection && options.previewMode === true;
+
+    renderVersionHistory();
+    if (historyState.previewMode) {
+      await previewHistoryRevision(historyState.selectedRevision);
+    }
+  } catch (e) {
+    if (!isCurrent()) return;
+    console.error('Failed to load version history:', e);
+    alert('加载历史失败：' + e.message);
+  }
+}
+
+function renderVersionHistory() {
+  if (!historyState.isOpen || !historyState.revisions.length) return;
+
+  const list = historyState.revisions.map((rev, idx) => {
+    const isCurrent = idx === 0;
+    const isSelected = historyState.selectedRevision === rev.revision;
+    const dateStr = formatDate(rev.created_at || '');
+    const charCount = rev.char_count || 0;
+    return `
+      <div class="history-item ${isSelected ? 'selected' : ''} ${isCurrent ? 'current' : ''}"
+           data-revision="${rev.revision}">
+        <div class="history-item-header">
+          <span class="history-revision">第 ${rev.revision} 版${isCurrent ? ' （当前）' : ''}</span>
+          <span class="history-date">${dateStr}</span>
+          <span class="history-size">${charCount} 字</span>
+        </div>
+        <div class="history-item-title">${esc(rev.title || '（未命名）')}</div>
+        <div class="history-item-summary">${esc((rev.summary || '').substring(0, 60))}${(rev.summary || '').length > 60 ? '…' : ''}</div>
+      </div>
+    `;
+  }).join('');
+
+  const preview = historyState.previewMode && historyState.selectedRevision
+    ? `<div class="history-preview-pane">
+         <div id="history-preview-content"></div>
+         <div class="history-preview-actions">
+           <button class="btn-sm" id="btn-preview-close">关闭预览</button>
+           <button class="btn-sm primary" id="btn-restore-version">恢复此版本</button>
+         </div>
+       </div>`
+    : '';
+
+  document.getElementById('detail-body').innerHTML = `
+    <div class="detail-history">
+      <div class="history-header">
+        <h3>版本历史</h3>
+        <button class="btn-sm" id="btn-history-close">×</button>
+      </div>
+      <div class="history-list">
+        ${list}
+      </div>
+      ${preview}
+    </div>
+  `;
+
+  // Attach event listeners
+  document.querySelectorAll('.history-item').forEach(item => {
+    item.addEventListener('click', async () => {
+      historyState.selectedRevision = Number(item.dataset.revision);
+      await previewHistoryRevision(historyState.selectedRevision);
+    });
+  });
+
+  if (historyState.previewMode) {
+    document.getElementById('btn-preview-close').addEventListener('click', () => {
+      historyState.previewMode = false;
+      historyState.selectedRevision = null;
+      renderVersionHistory();
+    });
+
+    document.getElementById('btn-restore-version').addEventListener('click', () => {
+      restoreHistoryRevision(historyState.selectedRevision);
+    });
+  }
+
+  document.getElementById('btn-history-close').addEventListener('click', () => {
+    historyState.isOpen = false;
+    historyState.selectedRevision = null;
+    openDocument(currentDocumentId);
+  });
+}
+
+async function previewHistoryRevision(revision) {
+  const capturedDocId = currentDocumentId;
+  const capturedActor = currentActor;
+  const isCurrent = () => capturedDocId === currentDocumentId && capturedActor === currentActor;
+
+  try {
+    const resp = await fetch(
+      `/v1/docs/personal/documents/${encodeURIComponent(capturedDocId)}?revision=${revision}`,
+      { headers: actorHeaders() }
+    );
+    const data = await resp.json();
+    if (!isCurrent()) return;
+
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+
+    const doc = data.document || {};
+    historyState.previewMode = true;
+    renderVersionHistory();
+
+    if (!isCurrent()) return;
+    const preview = document.getElementById('history-preview-content');
+    if (preview) {
+      const tags = (doc.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+      preview.innerHTML = `
+        <div class="history-preview-detail">
+          <h4>${esc(doc.title || '（未命名）')}</h4>
+          ${doc.summary ? `<div class="history-preview-summary">${esc(doc.summary)}</div>` : ''}
+          ${tags ? `<div class="history-preview-tags">${tags}</div>` : ''}
+          <div class="history-preview-body">${renderMarkdown(doc.body || '（无正文）')}</div>
+        </div>
+      `;
+    }
+  } catch (e) {
+    if (!isCurrent()) return;
+    console.error('Failed to preview revision:', e);
+    alert('加载版本预览失败：' + e.message);
+  }
+}
+
+async function restoreHistoryRevision(revision) {
+  const capturedDocId = currentDocumentId;
+  const capturedActor = currentActor;
+  const isCurrent = () => capturedDocId === currentDocumentId && capturedActor === currentActor;
+
+  if (!capturedDocId) return;
+
+  try {
+    // Read the base before opening the confirmation prompt. A concurrent save
+    // while the prompt is open must make the restore request conflict.
+    const currentResp = await fetch(
+      `/v1/docs/personal/documents/${encodeURIComponent(capturedDocId)}`,
+      { headers: actorHeaders() }
+    );
+    const currentData = await currentResp.json();
+    if (!isCurrent()) return;
+    if (!currentResp.ok || !currentData.ok || !currentData.document) {
+      throw new Error((currentData.error && currentData.error.message) || '无法获取当前版本信息');
+    }
+
+    const baseRevisionLocked = currentData.document.revision;
+    if (!Number.isInteger(baseRevisionLocked) || baseRevisionLocked < 1) {
+      throw new Error('当前文档版本信息无效');
+    }
+    if (!confirm(`确认要恢复至第 ${revision} 版？当前版本将保存为新版本。`)) return;
+
+    historyState.restoringRevision = revision;
+    historyState.restoreBaseRevision = baseRevisionLocked;
+
+    // Now send restore with locked base
+    const resp = await fetch(
+      `/v1/docs/personal/documents/${encodeURIComponent(capturedDocId)}/restore`,
+      {
+        method: 'POST',
+        headers: actorHeaders(),
+        body: JSON.stringify({
+          revision: revision,
+          base_revision: baseRevisionLocked
+        })
+      }
+    );
+
+    if (!isCurrent()) return;
+    const data = await resp.json();
+
+    if (resp.status === 409 && data.error && data.error.code === 'version_conflict') {
+      // Conflict: preserve restore intent, let user decide
+      alert(`恢复时发生冲突：文档已更新至第 ${data.error.current_revision} 版。请查看最新版本后重试恢复。`);
+      // Keep history state so user can retry
+      if (isCurrent()) {
+        await openDocument(capturedDocId);
+        await showVersionHistory({ selectedRevision: revision, previewMode: true });
+      }
+      return;
+    }
+
+    if (!isCurrent()) return;
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || resp.statusText);
+    }
+
+    historyState.isOpen = false;
+    historyState.selectedRevision = null;
+    historyState.previewMode = false;
+    historyState.restoringRevision = null;
+    historyState.restoreBaseRevision = null;
+
+    await loadDocuments();
+    if (!isCurrent()) return;
+
+    await openDocument(capturedDocId);
+    await showVersionHistory(); // Refresh history
+
+    if (isCurrent()) {
+      appendChatBubble('assistant', `已恢复至第 ${revision} 版`, 'success');
+    }
+  } catch (e) {
+    if (!isCurrent()) return;
+    historyState.restoringRevision = null;
+    historyState.restoreBaseRevision = null;
+    console.error('Failed to restore revision:', e);
+    alert('恢复版本失败：' + e.message);
+  }
+}
+
+// Add "版本历史" button to detail header
+function addVersionHistoryButton() {
+  const header = document.querySelector('.article-header');
+  if (!header) return;
+
+  let btnGroup = header.querySelector('.detail-action-buttons');
+  if (!btnGroup) {
+    btnGroup = document.createElement('div');
+    btnGroup.className = 'detail-action-buttons';
+    header.appendChild(btnGroup);
+  }
+
+  if (!btnGroup.querySelector('#btn-version-history')) {
+    const btn = document.createElement('button');
+    btn.id = 'btn-version-history';
+    btn.className = 'btn-sm';
+    btn.textContent = '版本历史';
+    btn.addEventListener('click', showVersionHistory);
+    btnGroup.appendChild(btn);
+  }
+}
+const docsFileInput = document.getElementById('file-input-hidden');
+const docsFolderInput = document.getElementById('folder-input-hidden');
+const docsFileButton = document.getElementById('btn-add-doc');
+const docsFolderButton = document.getElementById('btn-add-folder');
+const docsImportResult = document.getElementById('docs-import-result');
+const docsImportSummary = document.getElementById('docs-import-summary');
+const docsImportFiles = document.getElementById('docs-import-files');
+
+function resetDocsImport() {
+  docsImport?.abort();
+  docsImport = null;
+  docsFileButton.disabled = false;
+  docsFolderButton.disabled = false;
+  docsImportResult.hidden = true;
+  docsImportResult.open = false;
+  docsImportSummary.textContent = '';
+  docsImportFiles.replaceChildren();
+}
+
+async function handleFileSelect(input, fromFolder = false) {
+  const files = Array.from(input.files || []);
+  input.value = '';
+  if (!files.length || !currentActor || docsImport) return;
+
+  resetDocsImport();
+  const batch = new AbortController();
+  docsImport = batch;
+  const headers = actorHeaders();
+  const suffixes = docsFileInput.accept.split(',');
+  const counts = { imported: 0, skipped: 0, failed: 0 };
+  const details = document.createDocumentFragment();
+  docsFileButton.disabled = true;
+  docsFolderButton.disabled = true;
+  docsImportResult.hidden = false;
+
+  try {
+    for (const [index, file] of files.entries()) {
+      if (batch.signal.aborted) return;
+      const path = fromFolder ? file.webkitRelativePath : '';
+      docsImportSummary.textContent = `正在导入 ${index + 1}/${files.length}`;
+      const row = document.createElement('li');
+      const label = path || file.name;
+      const suffix = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+      if (fromFolder && !suffixes.includes(suffix)) {
+        counts.skipped += 1;
+        row.textContent = `跳过 · ${label} · 不支持的格式`;
+      } else {
+        try {
+          if (fromFolder && !path) throw new Error('浏览器未提供文件夹相对路径');
+          await ingestFile(file, path, headers, batch.signal);
+          counts.imported += 1;
+          row.textContent = `已导入 · ${label}`;
+        } catch (error) {
+          if (batch.signal.aborted) return;
+          counts.failed += 1;
+          row.textContent = `失败 · ${label} · ${error.message}`;
+        }
+      }
+      details.appendChild(row);
+    }
+    if (batch.signal.aborted) return;
+    docsImportSummary.textContent = `已导入 ${counts.imported} · 跳过 ${counts.skipped} · 失败 ${counts.failed}`;
+    docsImportFiles.replaceChildren(details);
+    docsImportResult.open = counts.failed + counts.skipped > 0;
+    if (counts.imported) await loadDocuments();
+  } finally {
+    if (docsImport === batch) {
+      docsImport = null;
+      docsFileButton.disabled = false;
+      docsFolderButton.disabled = false;
+    }
+  }
+}
+
+async function ingestFile(file, path, headers, signal) {
+  const content = await readFileAsBase64(file);
+  if (signal.aborted) return;
+  if (!content) throw new Error('文件无正文');
+  const payload = {
+    filename: file.name,
+    content_base64: content,
+    content_type: file.type,
+  };
+  if (path) payload.source_relative_path = path;
+  const route = path ? '/v1/docs/personal/ingest/folder-file' : '/v1/docs/personal/ingest';
+  const response = await fetch(route, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+    signal,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error?.message || `上传失败（HTTP ${response.status}）`);
+  }
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const idx = result.indexOf(',');
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error || new Error('读取文件失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+docsFileButton.addEventListener('click', () => docsFileInput.click());
+docsFolderButton.addEventListener('click', () => docsFolderInput.click());
+docsFileInput.addEventListener('change', () => handleFileSelect(docsFileInput));
+docsFolderInput.addEventListener('change', () => handleFileSelect(docsFolderInput, true));
+
+// ===== Chat Functions =====
+function isPersonalKbRefusalAnswer(answer) {
+  const text = String(answer || '').trim();
+  if (!text) return false;
+  return /^[\s.,!?;:…，。！？；：、]*个人库中没有足够依据[\s.,!?;:…，。！？；：、]*$/.test(text);
+}
+
+function ensureQuoteFloatBtn() {
+  if (quoteFloatBtn) return quoteFloatBtn;
+  quoteFloatBtn = document.createElement('button');
+  quoteFloatBtn.type = 'button';
+  quoteFloatBtn.id = 'quote-float-btn';
+  quoteFloatBtn.className = 'quote-float-btn';
+  quoteFloatBtn.textContent = '引用到对话';
+  document.body.appendChild(quoteFloatBtn);
+  // Snapshot on pointerdown before focus steals the selection.
+  quoteFloatBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    snapshotQuoteSelection();
+  });
+  quoteFloatBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    applyQuoteFromSnapshot();
+  });
+  return quoteFloatBtn;
+}
+
+function hideQuoteFloatBtn() {
+  if (quoteFloatBtn) quoteFloatBtn.classList.remove('visible');
+  quoteSelectionSnapshot = null;
+}
+
+function positionQuoteFloatBtn(range) {
+  const btn = ensureQuoteFloatBtn();
+  if (!range) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  const rect = range.getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  const pad = 8;
+  const viewport = window.visualViewport;
+  const minLeft = (viewport?.offsetLeft ?? 0) + pad;
+  const minTop = (viewport?.offsetTop ?? 0) + pad;
+  const maxRight = minLeft + (viewport?.width ?? window.innerWidth) - 2 * pad;
+  const maxBottom = minTop + (viewport?.height ?? window.innerHeight) - 2 * pad;
+  if (rect.bottom < minTop || rect.top > maxBottom ||
+      rect.right < minLeft || rect.left > maxRight) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  let top = rect.bottom + 6;
+  btn.classList.add('visible');
+  const br = btn.getBoundingClientRect();
+  if (top + br.height > maxBottom) {
+    top = rect.top - br.height - 6;
+  }
+  top = Math.max(minTop, Math.min(top, maxBottom - br.height));
+  const left = Math.max(minLeft, Math.min(rect.left, maxRight - br.width));
+  btn.style.top = Math.round(top) + 'px';
+  btn.style.left = Math.round(left) + 'px';
+}
+
+function snapshotQuoteSelection() {
+  const sel = window.getSelection && window.getSelection();
+  const target = PKR.resolveQuoteSelectionTarget
+    ? PKR.resolveQuoteSelectionTarget(sel, {
+        detailRoot: document.getElementById('detail-body'),
+        chatRoot: document.getElementById('chat-thread'),
+        inputEl: document.getElementById('chat-input'),
+      })
+    : null;
+  if (!target) {
+    quoteSelectionSnapshot = null;
+    return;
+  }
+  const maxLen = PKR.MAX_QUOTE_TEXT_CHARS || 8000;
+  const text = String(target.text || '');
+  if (text.length > maxLen) {
+    showPrefsBanner(
+      '选中文字超过 ' + maxLen + ' 字符上限，请缩短后再引用。'
+    );
+    quoteSelectionSnapshot = null;
+    hideQuoteFloatBtn();
+    return;
+  }
+  quoteSelectionSnapshot = {
+    kind: target.kind,
+    text,
+    role: target.role || '',
+    messageId: target.messageId || '',
+  };
+}
+
+function buildQuoteDraftFromSnapshot(snap) {
+  if (!snap || !snap.text) return null;
+  if (snap.kind === 'document') {
+    if (!currentDocumentId || currentDocument?.id !== currentDocumentId) return null;
+    return PKR.normalizeQuoteDraft({
+      source_type: 'document',
+      document_id: currentDocumentId,
+      text: snap.text,
+      source_title: currentDocument.title || '未命名文档',
+      source_updated_at: currentDocument.updated_at || '',
+      content_fingerprint: currentDocument.content_fingerprint || '',
+    });
+  }
+  if (snap.kind === 'chat_message') {
+    if (!currentSessionId || !snap.messageId) return null;
+    const title = snap.role === 'user' ? '用户' : '助手';
+    return PKR.normalizeQuoteDraft({
+      source_type: 'chat_message',
+      session_id: currentSessionId,
+      message_id: snap.messageId,
+      text: snap.text,
+      source_title: title,
+      message_role: snap.role,
+    });
+  }
+  return null;
+}
+
+function applyQuoteFromSnapshot() {
+  const snap = quoteSelectionSnapshot;
+  hideQuoteFloatBtn();
+  if (!snap || document.getElementById('chat-input').disabled) return;
+  const draft = buildQuoteDraftFromSnapshot(snap);
+  if (!draft) {
+    showPrefsBanner('无法引用该选区，请确认来源仍在当前工号与会话中。');
+    return;
+  }
+  // Replace existing quote; keep the user's instruction text intact.
+  quoteDraft = draft;
+  renderQuoteDraftCard();
+}
+
+function clearQuoteDraft() {
+  quoteDraft = null;
+  renderQuoteDraftCard();
+}
+
+function renderQuoteDraftCard() {
+  const card = document.getElementById('chat-quote-card');
+  const sourceEl = document.getElementById('chat-quote-card-source');
+  const textEl = document.getElementById('chat-quote-card-text');
+  if (!card || !sourceEl || !textEl) return;
+  if (!quoteDraft) {
+    card.classList.add('hidden');
+    sourceEl.textContent = '';
+    textEl.textContent = '';
+    return;
+  }
+  const title = quoteDraft.source_title || '引用';
+  sourceEl.textContent = quoteDraft.source_type === 'document'
+    ? '引用自「' + title + '」'
+    : '聊天 · ' + title;
+  textEl.textContent = PKR.quotePreview
+    ? PKR.quotePreview(quoteDraft.text, 160)
+    : String(quoteDraft.text || '');
+  card.classList.remove('hidden');
+}
+
+function refreshQuoteFloatFromSelection() {
+  const inputEl = document.getElementById('chat-input');
+  // Typing / focusing the composer must never keep a stale float button.
+  if (inputEl && (inputEl.disabled || document.activeElement === inputEl)) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  const sel = window.getSelection && window.getSelection();
+  const target = PKR.resolveQuoteSelectionTarget
+    ? PKR.resolveQuoteSelectionTarget(sel, {
+        detailRoot: document.getElementById('detail-body'),
+        chatRoot: document.getElementById('chat-thread'),
+        inputEl,
+      })
+    : null;
+  if (!target || !target.range) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  const maxLen = PKR.MAX_QUOTE_TEXT_CHARS || 8000;
+  if (String(target.text || '').length > maxLen) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  // Chat quotes need a stable message id on the bubble.
+  if (target.kind === 'chat_message' && !target.messageId) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  if (target.kind === 'document' && !currentDocumentId) {
+    hideQuoteFloatBtn();
+    return;
+  }
+  positionQuoteFloatBtn(target.range);
+}
+
+function appendQuoteBlock(parent, quote) {
+  if (!quote || !quote.text) return;
+  const block = document.createElement('div');
+  block.className = 'chat-bubble-quote';
+  const src = document.createElement('span');
+  src.className = 'chat-bubble-quote-source';
+  const kind =
+    quote.source_type === 'document'
+      ? '文档'
+      : quote.source_type === 'chat_message'
+        ? '聊天'
+        : '引用';
+  src.textContent =
+    kind + ' · ' + (quote.source_title || '来源');
+  const body = document.createElement('span');
+  body.textContent = String(quote.text);
+  block.appendChild(src);
+  block.appendChild(body);
+  parent.appendChild(block);
+}
+
+function appendChatBubble(role, text, className = '', options = {}) {
+  const thread = document.getElementById('chat-thread');
+  const bubble = document.createElement('div');
+  const classes = `chat-bubble ${role} ${className}`.trim();
+  bubble.className = classes;
+  const messageId = options.messageId ? String(options.messageId) : '';
+  if (messageId) bubble.setAttribute('data-message-id', messageId);
+
+  // History / request payload must keep the original model text, never HTML.
+  const raw = String(text ?? '');
+  // Only system short notices stay plain; model answers (incl. real refuse) use Markdown.
+  const asSystem = options.system === true;
+  const renderAsMarkdown = role === 'assistant' && !asSystem;
+  const quote =
+    options.quote && typeof options.quote === 'object' ? options.quote : null;
+
+  if (renderAsMarkdown) {
+    bubble.classList.add('has-md');
+    if (quote) appendQuoteBlock(bubble, quote);
+    const body = document.createElement('div');
+    body.className = 'chat-bubble-body article-content';
+    body.innerHTML = renderMarkdown(raw);
+    bubble.appendChild(body);
+    attachAssistantCopyActions(bubble, raw, { plainOnly: false });
+  } else if (role === 'user' && !asSystem) {
+    if (quote) appendQuoteBlock(bubble, quote);
+    const body = document.createElement('div');
+    body.className = 'chat-bubble-body';
+    body.textContent = raw;
+    bubble.appendChild(body);
+  } else {
+    bubble.textContent = raw;
+  }
+
+  thread.appendChild(bubble);
+  thread.scrollTop = thread.scrollHeight;
+
+  // System notices are display-only; persisted/model history is user+assistant.
+  if (!asSystem && (role === 'user' || role === 'assistant')) {
+    const entry = { role, content: raw };
+    if (messageId) entry.id = messageId;
+    if (quote) entry.quote = quote;
+    chatHistory.push(entry);
+  }
+  return bubble;
+}
+
+function beginAssistantStreamBubble() {
+  const thread = document.getElementById('chat-thread');
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble assistant has-md streaming';
+  const body = document.createElement('div');
+  body.className = 'chat-bubble-body article-content';
+  const status = document.createElement('div');
+  status.className = 'chat-stream-status';
+  status.setAttribute('role', 'status');
+  status.textContent = '正在准备回答…';
+  const activity = document.createElement('details');
+  activity.className = 'chat-tool-activity';
+  activity.hidden = true;
+  activity.open = true;
+  const activitySummary = document.createElement('summary');
+  activitySummary.textContent = '工具活动';
+  const activityList = document.createElement('ol');
+  activityList.setAttribute('aria-live', 'polite');
+  activity.append(activitySummary, activityList);
+  const cursor = document.createElement('span');
+  cursor.className = 'chat-stream-cursor';
+  cursor.setAttribute('aria-hidden', 'true');
+  bubble.appendChild(status);
+  bubble.appendChild(activity);
+  bubble.appendChild(body);
+  body.appendChild(cursor);
+  thread.appendChild(bubble);
+  thread.scrollTop = thread.scrollHeight;
+  return { bubble, body, status, cursor, activity, activityList, pendingTool: null, raw: '' };
+}
+
+function updateAssistantStreamBubble(state, delta) {
+  if (!delta) return;
+  state.raw += delta;
+  state.body.innerHTML = renderMarkdown(state.raw);
+  if (state.cursor) state.body.appendChild(state.cursor);
+  state.status.textContent = '';
+  const thread = document.getElementById('chat-thread');
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function personalToolActivityLabel(toolName, args) {
+  let action;
+  let detail;
+  switch (toolName) {
+    case 'personal_search_documents':
+    case 'personal_search_bookmarks':
+      action = '检索个人知识库';
+      detail = args?.query || args?.tag;
+      break;
+    case 'personal_list_documents':
+    case 'personal_list_bookmarks':
+      return '查看文档列表';
+    case 'personal_get_document':
+    case 'personal_update_document': {
+      action = toolName === 'personal_get_document' ? '读取文档' : '更新文档';
+      const id = args?.document_id;
+      const target = currentDocument?.id === id ? currentDocument : documents.find(doc => doc.id === id);
+      detail = target?.title || id;
+      break;
+    }
+    case 'personal_web_search':
+      action = '搜索网页资料';
+      detail = args?.query;
+      break;
+    case 'personal_fetch_page': {
+      action = '读取网页正文';
+      try {
+        const url = new URL(args?.url);
+        if (url.protocol === 'http:' || url.protocol === 'https:') detail = url.hostname + url.pathname;
+      } catch {
+        // The tool handles invalid URLs.
+      }
+      break;
+    }
+    case 'personal_upsert_document':
+    case 'personal_save_generated_document':
+      action = '保存文档';
+      detail = args?.title || args?.title_hint || args?.filename;
+      break;
+    default:
+      action = '调用工具';
+      detail = toolName;
+  }
+  const text = typeof detail === 'string' ? detail.trim().replace(/\s+/g, ' ') : '';
+  if (!text) return action;
+  return action + ' · ' + text.slice(0, 64) + (text.length > 64 ? '…' : '');
+}
+
+function settleAssistantToolActivity(state, outcome) {
+  if (!state.pendingTool) return;
+  const { row, label } = state.pendingTool;
+  row.textContent = label + ' · ' + outcome;
+  state.pendingTool = null;
+}
+
+function applyAssistantStreamEvent(state, event, data) {
+  if (event === 'tool_call') {
+    settleAssistantToolActivity(state, '未收到结果');
+    const tool = data.tool || data.name || '';
+    let args = data.arguments;
+    if (typeof args === 'string') {
+      try { args = JSON.parse(args); } catch { args = null; }
+    }
+    const label = personalToolActivityLabel(tool, args);
+    const row = document.createElement('li');
+    row.textContent = label + ' · 进行中…';
+    state.pendingTool = { tool, step: data.step, row, label };
+    state.activityList.appendChild(row);
+    state.activity.hidden = false;
+    state.status.textContent = '';
+    const thread = document.getElementById('chat-thread');
+    thread.scrollTop = thread.scrollHeight;
+  } else if (event === 'tool_result') {
+    const pending = state.pendingTool;
+    if (pending && pending.tool === (data.tool || data.name) && pending.step === data.step) {
+      settleAssistantToolActivity(state, data.ok === false ? '返回错误' : '已返回');
+    }
+  } else if (event === 'step' && data.status === 'started') {
+    settleAssistantToolActivity(state, '未收到结果');
+  } else if (event === 'answer_delta') {
+    updateAssistantStreamBubble(state, data.delta || '');
+  } else if (event === 'answer' && data.answer) {
+    state.raw = '';
+    updateAssistantStreamBubble(state, data.answer);
+  }
+}
+
+function finishAssistantStreamBubble(state, finalText, options = {}) {
+  settleAssistantToolActivity(state, '未收到结果');
+  const raw = String(finalText != null ? finalText : state.raw || '');
+  state.raw = raw;
+  if (state.cursor && state.cursor.parentNode) state.cursor.remove();
+  if (state.status && state.status.parentNode) state.status.remove();
+  state.bubble.classList.remove('streaming');
+  state.body.innerHTML = renderMarkdown(raw);
+  const messageId = options.messageId ? String(options.messageId) : '';
+  if (messageId) state.bubble.setAttribute('data-message-id', messageId);
+  attachAssistantCopyActions(state.bubble, raw, { plainOnly: false });
+  const entry = { role: 'assistant', content: raw };
+  if (messageId) entry.id = messageId;
+  chatHistory.push(entry);
+  const thread = document.getElementById('chat-thread');
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function parseSseBlock(block) {
+  const lines = String(block || '').split(/\r?\n/);
+  let event = 'message';
+  const dataLines = [];
+  for (const line of lines) {
+    if (!line || line.startsWith(':')) continue;
+    if (line.startsWith('event:')) {
+      event = line.slice(6).trim();
+    } else if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).replace(/^ /, ''));
+    }
+  }
+  if (!dataLines.length) return null;
+  let data = {};
+  try {
+    data = JSON.parse(dataLines.join('\n'));
+  } catch (_err) {
+    data = { raw: dataLines.join('\n') };
+  }
+  return { event, data };
+}
+
+async function consumePersonalChatStream(resp, handlers) {
+  if (!resp.body || !resp.body.getReader) {
+    throw new Error('浏览器不支持流式响应');
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let sep;
+    while ((sep = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, sep);
+      buffer = buffer.slice(sep + 2);
+      const parsed = parseSseBlock(block);
+      if (!parsed) continue;
+      if (handlers && typeof handlers.onEvent === 'function') {
+        handlers.onEvent(parsed.event, parsed.data || {});
+      }
+      if (parsed.event === 'done') return parsed.data || {};
+    }
+  }
+  return {};
+}
+
+function resetChat() {
+  const thread = document.getElementById('chat-thread');
+  thread.innerHTML = '';
+  chatHistory = [];
+  document.getElementById('chat-input').value = '';
+  setChatSending(false);
+  clearQuoteDraft();
+  hideQuoteFloatBtn();
+  clearContextOccupancyState();
+  runtimeInfo.thinking = null;
+  runtimeInfo.thinking_observed = null;
+  renderRuntimeStatus();
+  updateChatUpdateAuthUI();
+}
+
+function updateChatUpdateAuthUI() {
+  const panel = document.getElementById('chat-auth-panel');
+  const checkbox = document.getElementById('chat-update-auth-checkbox');
+  const doc = currentDocument?.id === currentDocumentId ? currentDocument : null;
+  const revision = String(doc?.revision ?? '');
+  const documentId = doc?.id || '';
+  if (checkbox.dataset.documentId !== documentId || checkbox.dataset.revision !== revision) {
+    checkbox.checked = false;
+  }
+  checkbox.dataset.documentId = documentId;
+  checkbox.dataset.revision = revision;
+  panel.hidden = !doc;
+  if (doc) document.getElementById('chat-update-auth-label').textContent =
+    `授权更新「${doc.title || '未命名文档'}」第 ${revision} 版`;
+}
+
+function showChatDisabled() {
+  const thread = document.getElementById('chat-thread');
+  thread.innerHTML = `
+    <div class="chat-disabled">
+      <div class="chat-disabled-title">当前未接入对话模型</div>
+      暂不能通过对话改写或生成文档。仍可加入本地文件。
+    </div>
+  `;
+
+  document.getElementById('chat-input').disabled = true;
+  document.getElementById('btn-send-chat').disabled = true;
+}
+
+async function applyLibraryChangeFromChat(data, isCurrent) {
+  if (!data || !data.library_changed) return;
+  const change = data.document_change || null;
+  const docId = change && change.document_id ? String(change.document_id) : '';
+  if (!docId) {
+    await loadDocuments();
+    return;
+  }
+
+  const wasReading = currentDocumentId;
+  await loadDocuments();
+  if (!isCurrent() || currentDocumentId !== wasReading) return;
+
+  const action = String((change && change.action) || '');
+  if ((action === 'updated' || action === 'merged') && wasReading === docId) {
+    await openDocument(docId, isCurrent);
+  }
+}
+
+function setChatSending(sending) {
+  const pending = pendingChatTurn();
+  document.getElementById('chat-input').disabled = sending || chatScopeLoading;
+  document.getElementById('btn-send-chat').disabled = sending || chatScopeLoading || !!pending;
+  document.getElementById('chat-quote-card-remove').disabled = sending;
+  document.getElementById('chat-retry-panel').hidden = chatScopeLoading || !pending;
+  document.getElementById('btn-retry-chat').disabled = sending;
+  document.getElementById('btn-dismiss-chat-retry').disabled = sending;
+}
+
+const pendingChatTurns = new Map();
+
+function pendingChatKey(actor, documentId, sessionId) {
+  return 'kb-chat-turn:' + JSON.stringify([actor, documentId || '', sessionId || '']);
+}
+
+function pendingChatTurn() {
+  if (!currentActor) return null;
+  const scopes = [currentSessionId];
+  if (currentDocumentId && currentSessionId) scopes.push(null);
+  for (const sessionId of scopes) {
+    const key = pendingChatKey(currentActor, currentDocumentId, sessionId);
+    try {
+      const payload = pendingChatTurns.get(key) || JSON.parse(sessionStorage.getItem(key));
+      if (payload?.turn_id) return { key, payload };
+    } catch (_ignored) {}
+  }
+  return null;
+}
+
+function savePendingChatTurn(key, payload) {
+  if (payload) pendingChatTurns.set(key, payload);
+  else pendingChatTurns.delete(key);
+  try {
+    if (payload) sessionStorage.setItem(key, JSON.stringify(payload));
+    else sessionStorage.removeItem(key);
+  } catch (_ignored) {}
+}
+
+async function sendChat(retry = null) {
+  const input = document.getElementById('chat-input');
+  const message = retry ? retry.payload.message : input.value.trim();
+  if (input.disabled || !message || !currentActor || (!currentSessionId && !currentDocumentId)
+      || (!retry && pendingChatTurn())) return;
+  const actor = currentActor;
+  const sessionId = currentSessionId;
+  const documentId = currentDocumentId;
+  const viewVersion = chatViewVersion;
+  const isCurrent = () =>
+    actor === currentActor && documentId === currentDocumentId && viewVersion === chatViewVersion;
+  const draftQuote = retry ? retry.payload.quote : quoteDraft
+    ? PKR.normalizeQuoteDraft
+      ? PKR.normalizeQuoteDraft(quoteDraft)
+      : quoteDraft
+    : null;
+
+  // Keep draft until success so failures can restore quote + instruction.
+  setChatSending(true);
+  hideQuoteFloatBtn();
+  const userBubble = appendChatBubble('user', message, '', { quote: draftQuote });
+  const userEntry = chatHistory[chatHistory.length - 1];
+  input.value = '';
+  input.style.height = 'auto';
+
+  const stream = beginAssistantStreamBubble();
+  let resultPayload = null;
+  let streamError = null;
+  const pendingKey = retry?.key || pendingChatKey(actor, documentId, sessionId);
+
+  function restoreUnsentTurn() {
+    stream.bubble.remove();
+    userBubble.remove();
+    const index = chatHistory.indexOf(userEntry);
+    if (index !== -1) chatHistory.splice(index, 1);
+    input.value = message;
+    if (draftQuote) {
+      quoteDraft = draftQuote;
+      renderQuoteDraftCard();
+    }
+  }
+
+  try {
+    // session_id: backend loads full history and trims a copy for the model.
+    // Do not send browser history as the source of truth.
+    const payload = {
+      message,
+      session_id: sessionId,
+      turn_id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
+        byte.toString(16).padStart(2, '0')).join(''),
+      ...sessionChatOverrides(),
+    };
+
+    if (documentId) {
+      payload.document_id = documentId;
+      if (!sessionId) payload.new_document_session = true;
+    }
+    if (draftQuote) {
+      payload.quote = draftQuote;
+    }
+
+    // Check for explicit write authorization from user
+    const updateCheckbox = document.getElementById('chat-update-auth-checkbox');
+    const authorizedRevision = Number(updateCheckbox.dataset.revision);
+    if (!retry && updateCheckbox.checked && updateCheckbox.dataset.documentId === documentId
+        && Number.isInteger(authorizedRevision) && authorizedRevision > 0) {
+      // User explicitly authorized an update to current document
+      payload.library_write = {
+        operation: 'update',
+        document_id: documentId,
+        base_revision: authorizedRevision
+      };
+      // Clear the checkbox after sending
+      updateCheckbox.checked = false;
+      updateChatUpdateAuthUI();
+    }
+
+    const request = retry?.payload || payload;
+    savePendingChatTurn(pendingKey, request);
+    const resp = await fetch('/v1/docs/personal/chat/stream', {
+      method: 'POST',
+      headers: {
+        ...actorHeaders(),
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(request)
+    });
+
+    if (!resp.ok) {
+      let detail = resp.statusText;
+      try {
+        const errBody = await resp.json();
+        const err = PKR.normalizeStreamError({ status: resp.status, error: errBody.error });
+        detail = err.message || detail;
+        if (err.code) streamError = err;
+      } catch (_ignore) {}
+      throw new Error(detail || ('HTTP ' + resp.status));
+    }
+
+    await consumePersonalChatStream(resp, {
+      onEvent(event, data) {
+        if (event === 'result') {
+          resultPayload = data.result || data;
+          return;
+        }
+        if (event === 'error') {
+          streamError = PKR.normalizeStreamError(data);
+          return;
+        }
+        if (isCurrent()) applyAssistantStreamEvent(stream, event, data);
+      }
+    }).catch(error => {
+      if (!resultPayload && !streamError) throw error;
+    });
+
+    if (!isCurrent()) {
+      if (resultPayload || (streamError && streamError.code !== 'turn_in_progress')) {
+        savePendingChatTurn(pendingKey, null);
+      }
+      return;
+    }
+
+    // Handle pre-send version conflict
+    if (streamError) {
+      if (streamError.code === 'version_conflict') {
+        savePendingChatTurn(pendingKey, null);
+        restoreUnsentTurn();
+        appendChatBubble('assistant',
+          `文档已被其他操作更新至第 ${streamError.currentRevision} 版。Agent 请求已取消。请查看最新文档后重新授权并重试。`,
+          'warn',
+          { system: true }
+        );
+        if (documentId) await openDocument(documentId, isCurrent);
+      } else {
+        throw new Error(streamError.message || streamError.code || '流式对话失败');
+      }
+      return;
+    }
+
+    if (!resultPayload) throw new Error('对话响应未完整返回');
+    const data = resultPayload;
+    savePendingChatTurn(pendingKey, null);
+    if (retry && data.session_id && data.history_saved !== false) {
+      stream.bubble.remove();
+      userBubble.remove();
+      const index = chatHistory.indexOf(userEntry);
+      if (index !== -1) chatHistory.splice(index, 1);
+      await applyLibraryChangeFromChat(data, isCurrent);
+      if (isCurrent()) await openChatSession(String(data.session_id));
+      return;
+    }
+    if (!sessionId && data.session_id) currentSessionId = String(data.session_id);
+    const answer = data.answer || data.reply || stream.raw || '无回复';
+    const needsLlm = data.needs_llm;
+    if (data.prefs_warning || data.model_fallback) {
+      showPrefsBanner(data.prefs_warning || '已回退到可用默认模型。');
+    }
+    if (data.runtime) {
+      try {
+        applyRuntimeFields(data.runtime);
+        runtimeHydrated = true;
+      } catch (runtimeErr) {
+        console.error('Failed to apply chat runtime fields:', runtimeErr);
+      }
+      if (data.runtime.provider) {
+        sessionPrefs.provider = data.runtime.provider;
+        sessionPrefs.model = data.runtime.model || sessionPrefs.model;
+        sessionPrefs.initialized = true;
+      }
+      // Keep session thinking preference separate from observed live status.
+      renderRuntimeStatus();
+    }
+
+    if (data.user_message && data.user_message.id) {
+      userEntry.id = String(data.user_message.id);
+      userBubble.setAttribute('data-message-id', userEntry.id);
+      if (data.user_message.quote) userEntry.quote = data.user_message.quote;
+    }
+
+    // Success: clear draft quote (keep instruction already cleared).
+    clearQuoteDraft();
+
+    if (needsLlm) {
+      if (stream.bubble && stream.bubble.parentNode) stream.bubble.remove();
+      appendChatBubble('assistant', answer, 'warn', { system: true });
+      refreshSessionList();
+      return;
+    }
+
+    finishAssistantStreamBubble(stream, answer, {
+      messageId:
+        data.assistant_message && data.assistant_message.id
+          ? data.assistant_message.id
+          : '',
+    });
+    refreshSessionList();
+
+    // Check for tool errors, especially version conflicts
+    const toolErrors = Array.isArray(data.tool_errors) ? data.tool_errors : [];
+    let hasVersionConflict = false;
+    if (toolErrors.length) {
+      hasVersionConflict = toolErrors.some(item => item && item.error === 'version_conflict');
+
+      if (hasVersionConflict) {
+        const conflictInfo = toolErrors.find(item => item && item.error === 'version_conflict');
+        appendChatBubble('assistant',
+          `文档已被其他操作更新${conflictInfo && conflictInfo.current_revision ? `至第 ${conflictInfo.current_revision} 版` : ''}。写入操作已取消，请重新确认后再试。`,
+          'warn',
+          { system: true }
+        );
+        // Restore message and quote draft for user to retry
+        input.value = message;
+        if (draftQuote) {
+          quoteDraft = draftQuote;
+          renderQuoteDraftCard();
+        }
+        // Reload the document to show latest version
+        if (documentId) await openDocument(documentId, isCurrent);
+        return;
+      }
+
+      if (!data.library_changed) {
+        const errText = toolErrors
+          .map((item) => (item && (item.message || item.error)) || '')
+          .filter(Boolean)
+          .join('；');
+        if (errText && !String(answer).includes(errText.slice(0, Math.min(12, errText.length)))) {
+          appendChatBubble('assistant', '操作未成功：' + errText, 'warn', { system: true });
+        }
+      }
+    }
+
+    // Handle partial success (library_changed but answer incomplete)
+    if (data.library_changed && data.turn_status === 'partial') {
+      appendChatBubble('assistant',
+        data.history_saved === false
+          ? '文档已保存。本轮对话记录保存失败，刷新后可能无法恢复。'
+          : '文档已保存。Agent 答复未完成，可在文档区查看修改结果。',
+        'warn',
+        { system: true }
+      );
+    }
+
+    await applyLibraryChangeFromChat(data, isCurrent);
+
+  } catch (e) {
+    if (!isCurrent()) return;
+    console.error('Failed to send chat:', e);
+    if (resultPayload) {
+      appendChatBubble('assistant', '已收到对话结果，页面同步失败。可重新打开会话查看。', 'warn', { system: true });
+      return;
+    }
+    restoreUnsentTurn();
+    if ((!streamError || streamError.code === 'turn_in_progress') && pendingChatTurn()) {
+      appendChatBubble('assistant', '本轮结果待确认，可恢复上一轮。', 'warn', { system: true });
+      return;
+    }
+    savePendingChatTurn(pendingKey, null);
+    appendChatBubble('assistant', '发送失败：' + e.message, 'error', { system: true });
+  } finally {
+    if (isCurrent()) setChatSending(false);
+  }
+}
+
+// ===== Document Menu Event Handlers =====
+const documentList = document.getElementById('docs-list');
+documentList.addEventListener('contextmenu', (e) => {
+  const row = e.target.closest('.doc-item');
+  if (!row) return;
+  e.preventDefault();
+  const position = e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : null;
+  openDocumentMenu(row, position);
+});
+documentList.addEventListener('keydown', (e) => {
+  const trigger = e.target.closest('.doc-open');
+  if (!trigger || !(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) return;
+  e.preventDefault();
+  openDocumentMenu(trigger.closest('.doc-item'));
+});
+documentList.addEventListener('scroll', () => closeDocumentMenu());
+window.addEventListener('resize', () => closeDocumentMenu());
+document.addEventListener('pointerdown', (e) => {
+  if (!documentMenu.contains(e.target)) closeDocumentMenu();
+});
+documentMenu.addEventListener('focusout', (e) => {
+  if (!documentMenu.contains(e.relatedTarget)) closeDocumentMenu();
+});
+documentMenu.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  closeDocumentMenu(true);
+});
+documentMenuDelete.addEventListener('click', () => {
+  if (!documentMenuTarget) return;
+  const { doc } = documentMenuTarget;
+  closeDocumentMenu(true);
+  deleteDocument(doc);
+});
+
+// ===== Event Handlers =====
+document.getElementById('identity-confirm').addEventListener('click', confirmIdentity);
+document.getElementById('actor-input').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') confirmIdentity();
+});
+
+document.getElementById('btn-change-actor').addEventListener('click', changeActor);
+document.getElementById('btn-reload-docs').addEventListener('click', loadDocuments);
+document.getElementById('docs-search')?.addEventListener('input', (e) => {
+  scheduleDocsSearch(e.target.value);
+});
+
+document.getElementById('btn-close-detail').addEventListener('click', closeDetail);
+document.getElementById('btn-edit-doc').addEventListener('click', () => editDocument());
+
+document.getElementById('btn-send-chat').addEventListener('click', () => sendChat());
+document.getElementById('btn-retry-chat').addEventListener('click', () => {
+  const pending = pendingChatTurn();
+  if (pending) sendChat(pending);
+});
+document.getElementById('btn-dismiss-chat-retry').addEventListener('click', () => {
+  const pending = pendingChatTurn();
+  if (pending) savePendingChatTurn(pending.key, null);
+  setChatSending(false);
+});
+document.getElementById('btn-new-chat')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  createNewChatSession();
+});
+document.getElementById('btn-chat-history')?.addEventListener('click', (e) => {
+  const open = e.currentTarget.getAttribute('aria-expanded') === 'true';
+  setChatSidebarOpen(!open);
+  if (!open) {
+    const current = document.querySelector('#chat-session-list [aria-current="true"]');
+    (current || document.getElementById('btn-new-chat')).focus();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const toggle = document.getElementById('btn-chat-history');
+  if (toggle.getAttribute('aria-expanded') !== 'true' || !toggle.getClientRects().length) return;
+  setChatSidebarOpen(false);
+  toggle.focus();
+});
+document.getElementById('chat-quote-card-remove')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  // Remove quote only — keep the instruction text.
+  clearQuoteDraft();
+});
+
+// Composer focus/select does not move window.getSelection() out of the article
+// in all engines — explicitly hide the float when typing in the input.
+document.getElementById('chat-input')?.addEventListener('focus', () => {
+  hideQuoteFloatBtn();
+});
+document.getElementById('chat-input')?.addEventListener('select', () => {
+  hideQuoteFloatBtn();
+});
+document.getElementById('chat-input')?.addEventListener('pointerdown', () => {
+  hideQuoteFloatBtn();
+});
+
+document.addEventListener('selectionchange', () => {
+  // Debounce via rAF so drag-select does not thrash layout.
+  if (refreshQuoteFloatFromSelection._raf) {
+    cancelAnimationFrame(refreshQuoteFloatFromSelection._raf);
+  }
+  refreshQuoteFloatFromSelection._raf = requestAnimationFrame(() => {
+    refreshQuoteFloatFromSelection._raf = 0;
+    refreshQuoteFloatFromSelection();
+  });
+});
+document.addEventListener(
+  'scroll',
+  () => {
+    hideQuoteFloatBtn();
+  },
+  true
+);
+window.addEventListener('resize', () => {
+  hideQuoteFloatBtn();
+});
+function repositionChatOverlays() {
+  positionCtxMeterTooltip();
+  if (quoteFloatBtn?.classList.contains('visible')) refreshQuoteFloatFromSelection();
+}
+window.visualViewport?.addEventListener('resize', repositionChatOverlays);
+window.visualViewport?.addEventListener('scroll', repositionChatOverlays);
+
+// Runtime info button and menu
+document.getElementById('chat-runtime-btn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleRuntimeMenu();
+});
+
+document.addEventListener('click', (e) => {
+  const btn = document.getElementById('chat-runtime-btn');
+  const menu = document.getElementById('chat-runtime-menu');
+  if (btn && menu && !btn.contains(e.target) && !menu.contains(e.target)) {
+    closeRuntimeMenu();
+  }
+  const ctxBtn = document.getElementById('ctx-meter-btn');
+  const ctxMenu = document.getElementById('ctx-meter-menu');
+  if (
+    ctxBtn &&
+    ctxMenu &&
+    !ctxBtn.contains(e.target) &&
+    !ctxMenu.contains(e.target)
+  ) {
+    closeCtxMeterMenu();
+  }
+});
+
+document.getElementById('ctx-meter-btn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleCtxMeterMenu();
+});
+
+document.getElementById('ctx-meter-btn')?.addEventListener('blur', () => {
+  // Close tooltip when button loses focus
+  setTimeout(() => {
+    if (!document.activeElement?.closest('.ctx-meter-wrap')) {
+      closeCtxMeterMenu();
+    }
+  }, 100);
+});
+
+// Close tooltip when clicking outside
+document.addEventListener('click', (e) => {
+  const btn = document.getElementById('ctx-meter-btn');
+  const tooltip = ensureCtxMeterTooltip();
+  if (btn && !btn.contains(e.target) && !tooltip.contains(e.target)) {
+    closeCtxMeterMenu();
+  }
+});
+
+// Reposition tooltip on scroll
+document.addEventListener('scroll', () => {
+  const tooltip = ensureCtxMeterTooltip();
+  if (!tooltip.classList.contains('hidden')) {
+    positionCtxMeterTooltip();
+  }
+}, true);
+
+// Reposition tooltip on resize and resizer drag
+window.addEventListener('resize', () => {
+  const tooltip = ensureCtxMeterTooltip();
+  if (!tooltip.classList.contains('hidden')) {
+    positionCtxMeterTooltip();
+  }
+  if (document.getElementById('chat-runtime-text')) {
+    renderRuntimeSummary();
+  }
+});
+
+document.getElementById('chat-input').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChat();
+  }
+});
+
+// Auto-expand textarea
+document.getElementById('chat-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+// Focus on load
+window.addEventListener('load', () => {
+  document.getElementById('actor-input').focus();
+  loadColumnWidths();
+  initResizers();
+});
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('chat-runtime-text')) {
+    renderRuntimeSummary();
+  }
+});
+
+function setWorkspaceTab(tab) {
+  document.querySelector('.workspace-main').dataset.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  if (tab !== 'chat') setChatSidebarOpen(false);
+  if (tab === 'chat') renderRuntimeSummary();
+}
+
+function setDocumentReaderOpen(open) {
+  const changed = document.querySelector('.document-workspace').classList.contains('reader-open') !== open;
+  document.querySelector('.document-workspace').classList.toggle('reader-open', open);
+  document.querySelector('.detail-panel').inert = !open;
+  document.querySelector('.tab-btn[data-tab="detail"]').hidden = !open;
+  document.getElementById('resizer-left').inert = !open;
+  document.getElementById('resizer-right').inert = !open;
+  if (changed) {
+    setChatSidebarOpen(false);
+    renderRuntimeSummary();
+  }
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => setWorkspaceTab(btn.dataset.tab));
+});
 </script>
 </body>
 </html>

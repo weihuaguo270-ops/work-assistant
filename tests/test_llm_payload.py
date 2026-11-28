@@ -9,23 +9,24 @@ from react_agent.llm import (
 from react_agent.resilience import ErrorCategory, classify_error
 
 
-def test_legacy_deepseek_chat_maps_to_v4_flash(monkeypatch):
+def test_legacy_deepseek_chat_maps_to_flash(monkeypatch):
     monkeypatch.delenv("LLM_THINKING", raising=False)
     model, thinking = _resolve_model_and_thinking("deepseek-chat")
-    assert model == "deepseek-v4-flash"
+    assert model == "deepseek-flash"
     assert thinking == "disabled"
 
 
 def test_legacy_deepseek_reasoner_enables_thinking(monkeypatch):
     monkeypatch.delenv("LLM_THINKING", raising=False)
     model, thinking = _resolve_model_and_thinking("deepseek-reasoner")
-    assert model == "deepseek-v4-flash"
+    assert model == "deepseek-flash"
     assert thinking == "enabled"
 
 
 def test_empty_tools_omitted_from_payload():
     llm = LLM.__new__(LLM)
-    llm.model = "deepseek-v4-flash"
+    llm.model = "deepseek-flash"
+    llm.provider_name = "deepseek"
     llm.thinking = "disabled"
     llm.temperature = 0.1
     llm.max_tokens = 100
@@ -36,12 +37,14 @@ def test_empty_tools_omitted_from_payload():
     assert "tools" not in payload
     assert "tool_choice" not in payload
     assert payload["thinking"] == {"type": "disabled"}
-    assert payload["model"] == "deepseek-v4-flash"
+    assert payload["reasoning_effort"] == "none"
+    assert payload["model"] == "deepseek-flash"
 
 
 def test_nonempty_tools_included():
     llm = LLM.__new__(LLM)
-    llm.model = "deepseek-v4-flash"
+    llm.model = "deepseek-flash"
+    llm.provider_name = "deepseek"
     llm.thinking = "disabled"
     llm.temperature = 0.1
     llm.max_tokens = 100

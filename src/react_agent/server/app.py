@@ -112,8 +112,13 @@ class AgentHandler(BaseHTTPRequestHandler):
             WWW_Authenticate="Bearer",
         )
 
-    def _send_sse(self, body: dict, request_id: str):
-        """Run the existing chat handler and expose request-local progress as SSE."""
+    def _send_sse(self, body: dict, request_id: str, *, chat_handler=None):
+        """Run a chat handler and expose request-local progress as SSE.
+
+        ``chat_handler`` defaults to the general ``handle_chat`` router. Personal
+        KB streaming passes ``handle_personal_agent_chat`` so tools stay scoped.
+        """
+        handler = chat_handler or handle_chat
         # The queue is request-scoped.  Keeping it unbounded here avoids
         # dropping the terminal ``done`` event when a long Agent emits many
         # progress updates; the client still controls the connection lifetime.
@@ -141,7 +146,7 @@ class AgentHandler(BaseHTTPRequestHandler):
             cancel_signal["event"] = cancel_event
             try:
                 publish("started", {"app": body.get("app") or body.get("application") or ""})
-                status, payload = handle_chat(body, request_id)
+                status, payload = handler(body, request_id)
                 if "request_id" not in payload and "error" not in payload:
                     payload["request_id"] = request_id
                 # Offline handlers expose completed agent_steps even when the
@@ -238,7 +243,11 @@ class AgentHandler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
             return
         if path == "/v1/info":
+            from react_agent.llm import public_runtime_info
+
             default_app = normalize_app(None)
+            runtime = public_runtime_info()
+            llm_available = bool(runtime.get("llm_available"))
             self._send(
                 200,
                 {
@@ -251,9 +260,25 @@ class AgentHandler(BaseHTTPRequestHandler):
                     # 对外宣称的三支柱定位（见 docs/guide/APPLICATION_DIRECTION.md）；
                     # rag_research 目前没有绑定应用，故不出现在上面的 pillars 中
                     "declared_pillars": ["coding_execution", "support_automation", "rag_research"],
-                    "default_mode": "offline"
-                    if default_app != "default"
-                    else "llm",
+                    "default_mode": "llm" if llm_available else "offline",
+                    "llm_available": llm_available,
+                    "provider": runtime.get("provider"),
+                    "model": runtime.get("model"),
+                    "display_name": runtime.get("display_name"),
+                    "thinking": runtime.get("thinking"),
+                    "thinking_requested": runtime.get("thinking_requested"),
+                    "thinking_observed": runtime.get("thinking_observed"),
+                    "thinking_control": runtime.get("thinking_control"),
+                    "thinking_modes": runtime.get("thinking_modes") or [],
+                    "thinking_options": runtime.get("thinking_options") or [],
+                    "context_window": runtime.get("context_window"),
+                    "context_tokens_used": runtime.get("context_tokens_used"),
+                    "context_tokens_estimated": runtime.get("context_tokens_estimated"),
+                    "context_tokens_approximate": runtime.get(
+                        "context_tokens_approximate", True
+                    ),
+                    "usage": runtime.get("usage"),
+                    "available_models": runtime.get("available_models") or [],
                     "features": [
                         "multi_app_chat",
                         "agent_loop_offline",
@@ -293,6 +318,89 @@ class AgentHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+        if path in (
+            "/v1/docs/personal/sources",
+            "/v1/docs/personal/bookmarks",
+            "/v1/docs/personal/documents",
+        ):
+            from react_agent.server.handlers.personal_kb import handle_personal_sources
+
+            qs = parse_qs(urlparse(self.path).query)
+            q = (qs.get("q") or qs.get("query") or [""])[0]
+            tag = (qs.get("tag") or [""])[0]
+            status, payload = handle_personal_sources(
+                request_id,
+                actor_id=self.headers.get("X-Actor-Id"),
+                query=q,
+                tag=tag,
+            )
+            self._send(status, payload)
+            return
+        if path == "/v1/docs/personal/chat/workspace":
+            from react_agent.server.handlers.personal_kb import (
+                handle_personal_chat_workspace,
+            )
+
+            status, payload = handle_personal_chat_workspace(
+                request_id,
+                actor_id=self.headers.get("X-Actor-Id"),
+                document_id=parse_qs(parsed.query).get("document_id", [None])[0],
+            )
+            self._send(status, payload)
+            return
+        if path == "/v1/docs/personal/chat/sessions":
+            from react_agent.server.handlers.personal_kb import (
+                handle_personal_chat_sessions_list,
+            )
+
+            status, payload = handle_personal_chat_sessions_list(
+                request_id,
+                actor_id=self.headers.get("X-Actor-Id"),
+                document_id=parse_qs(parsed.query).get("document_id", [None])[0],
+            )
+            self._send(status, payload)
+            return
+        if path.startswith("/v1/docs/personal/chat/sessions/"):
+            from react_agent.server.handlers.personal_kb import (
+                handle_personal_chat_session_get,
+            )
+
+            session_id = path.rsplit("/", 1)[-1]
+            status, payload = handle_personal_chat_session_get(
+                session_id,
+                request_id,
+                actor_id=self.headers.get("X-Actor-Id"),
+                document_id=parse_qs(parsed.query, keep_blank_values=True).get("document_id", [None])[0],
+            )
+            self._send(status, payload)
+            return
+        if path.startswith("/v1/docs/personal/documents/") and path.endswith("/revisions"):
+            from react_agent.server.handlers.personal_kb import (
+                handle_personal_document_revisions,
+            )
+
+            document_id = path.split("/documents/", 1)[1].rsplit("/", 1)[0]
+            status, payload = handle_personal_document_revisions(
+                document_id, request_id, actor_id=self.headers.get("X-Actor-Id")
+            )
+            self._send(status, payload)
+            return
+        if path.startswith("/v1/docs/personal/bookmarks/") or path.startswith(
+            "/v1/docs/personal/documents/"
+        ):
+            from react_agent.server.handlers.personal_kb import handle_personal_get
+
+            document_id = path.rsplit("/", 1)[-1]
+            status, payload = handle_personal_get(
+                document_id,
+                request_id,
+                actor_id=self.headers.get("X-Actor-Id"),
+                revision=parse_qs(urlparse(self.path).query, keep_blank_values=True).get(
+                    "revision", [None]
+                )[0],
+            )
+            self._send(status, payload)
+            return
         status, payload = error_response("not_found", f"unknown path {path}", request_id, 404)
         self._send(status, payload)
 
@@ -317,6 +425,9 @@ class AgentHandler(BaseHTTPRequestHandler):
         try:
             if path == "/v1/chat":
                 self._prepare_request_context(body, request_id)
+                actor = (self.headers.get("X-Actor-Id") or "").strip()
+                if actor and not body.get("actor_id"):
+                    body["actor_id"] = actor
                 status, payload = handle_chat(body, request_id)
                 if "request_id" not in payload and "error" not in payload:
                     payload["request_id"] = request_id
@@ -329,7 +440,104 @@ class AgentHandler(BaseHTTPRequestHandler):
                 self._send(status, payload)
                 return
             if path == "/v1/chat/stream":
+                actor = (self.headers.get("X-Actor-Id") or "").strip()
+                if actor and not body.get("actor_id"):
+                    body["actor_id"] = actor
                 self._send_sse(body, request_id)
+                return
+            if path == "/v1/docs/personal/chat/stream":
+                from react_agent.server.handlers.personal_kb import (
+                    handle_personal_agent_chat,
+                )
+
+                actor = (self.headers.get("X-Actor-Id") or "").strip()
+                if actor and not body.get("actor_id"):
+                    body["actor_id"] = actor
+
+                def _personal_handler(req_body: dict, req_id: str):
+                    return handle_personal_agent_chat(
+                        req_body,
+                        req_id,
+                        actor_id=actor or req_body.get("actor_id"),
+                    )
+
+                self._send_sse(body, request_id, chat_handler=_personal_handler)
+                return
+            if path in ("/v1/docs/personal/chat", "/v1/docs/personal/ingest/chat"):
+                from react_agent.server.handlers.personal_kb import (
+                    handle_personal_agent_chat,
+                )
+
+                status, payload = handle_personal_agent_chat(
+                    body, request_id, actor_id=self.headers.get("X-Actor-Id")
+                )
+                self._send(status, payload)
+                return
+            if path == "/v1/docs/personal/chat/sessions":
+                from react_agent.server.handlers.personal_kb import (
+                    handle_personal_chat_session_create,
+                )
+
+                status, payload = handle_personal_chat_session_create(
+                    body, request_id, actor_id=self.headers.get("X-Actor-Id")
+                )
+                self._send(status, payload)
+                return
+            if path == "/v1/docs/personal/chat/prefs":
+                from react_agent.server.handlers.personal_kb import (
+                    handle_personal_chat_prefs_put,
+                )
+
+                status, payload = handle_personal_chat_prefs_put(
+                    body, request_id, actor_id=self.headers.get("X-Actor-Id")
+                )
+                self._send(status, payload)
+                return
+            if path in ("/v1/docs/personal/ingest", "/v1/docs/personal/ingest/folder-file"):
+                from react_agent.server.handlers.personal_kb import handle_personal_ingest
+
+                status, payload = handle_personal_ingest(
+                    body, request_id, actor_id=self.headers.get("X-Actor-Id"),
+                    folder_file=path.endswith("/folder-file"),
+                )
+                self._send(status, payload)
+                return
+            if path.startswith("/v1/docs/personal/bookmarks/") or path.startswith(
+                "/v1/docs/personal/documents/"
+            ):
+                if path.startswith("/v1/docs/personal/documents/") and path.endswith("/delete"):
+                    from react_agent.server.handlers.personal_kb import handle_personal_document_delete
+
+                    document_id = path.split("/documents/", 1)[1].rsplit("/", 1)[0]
+                    status, payload = handle_personal_document_delete(
+                        document_id, body, request_id, actor_id=self.headers.get("X-Actor-Id")
+                    )
+                    self._send(status, payload)
+                    return
+                if path.startswith("/v1/docs/personal/documents/") and path.endswith("/restore"):
+                    from react_agent.server.handlers.personal_kb import (
+                        handle_personal_document_restore,
+                    )
+
+                    document_id = path.split("/documents/", 1)[1].rsplit("/", 1)[0]
+                    status, payload = handle_personal_document_restore(
+                        document_id,
+                        body,
+                        request_id,
+                        actor_id=self.headers.get("X-Actor-Id"),
+                    )
+                    self._send(status, payload)
+                    return
+                from react_agent.server.handlers.personal_kb import handle_personal_update
+
+                document_id = path.rsplit("/", 1)[-1]
+                status, payload = handle_personal_update(
+                    document_id,
+                    body,
+                    request_id,
+                    actor_id=self.headers.get("X-Actor-Id"),
+                )
+                self._send(status, payload)
                 return
             if path.startswith("/v1/approvals/"):
                 from react_agent.safety import approvals
@@ -420,6 +628,10 @@ def serve(host: str = "127.0.0.1", port: int = 8765):
     if gate_warning:
         print(gate_warning)
     print("[server] POST /v1/chat  app=default|docs_troubleshoot|expense")
+    print("[server] POST /v1/docs/personal/ingest  GET /v1/docs/personal/bookmarks")
+    print("[server] POST /v1/docs/personal/chat  personal KB Agent (shared llm_config)")
+    print("[server] POST /v1/docs/personal/chat/stream  personal KB SSE")
+    print("[server] POST /v1/docs/personal/bookmarks/{id}  update title/summary/keywords")
     print("[server] POST/GET /v1/chat/stream  text/event-stream progress")
     print("[server] GET /v1/info  /health /ready  /  /ui")
     print("[server] REACT_AGENT_SERVER_LLM=1 for app=default (general ReAct)")

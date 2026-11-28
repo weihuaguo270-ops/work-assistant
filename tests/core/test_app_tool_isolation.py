@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -147,6 +148,20 @@ def test_docs_scope_can_dispatch_docs_tool():
 
     out = execute_registered_tool("search_docs", {"query": "鉴权 401"}, get_registry())
     assert isinstance(out, (str, dict))
+
+
+def test_personal_scope_does_not_dispatch_unregistered_mcp_tool(monkeypatch):
+    from react_agent import react_loop as rl
+    from react_agent.tools import set_request_app
+
+    set_request_app("personal_kb")
+    client = Mock(tools=[{"name": "external_document_lookup"}])
+    monkeypatch.setattr(rl, "MCP_CLIENTS", [client])
+    result = rl._execute_tool_call_raw(
+        {"function": {"name": "external_document_lookup", "arguments": "{}"}}
+    )
+    assert json.loads(result)["error_code"] == "tool_not_found"
+    client.call_tool.assert_not_called()
 
 
 def test_answer_offline_sets_app_scope():

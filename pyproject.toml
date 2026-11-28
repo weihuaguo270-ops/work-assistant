@@ -39,6 +39,8 @@ test = [
     # CI 只装 `.[test]`，因此这两个必须在此自足，不能只依赖 [service]。
     "fastapi>=0.115,<1",
     "httpx>=0.27,<1",
+    # Property tests for personal KB (tests/apps/docs_troubleshoot/test_personal_kb_properties.py).
+    "hypothesis>=6,<7",
 ]
 # Opt-in real-browser smoke; normal offline CI stays browser-independent.
 browser = [
@@ -68,6 +70,7 @@ react_agent = [
     "apps/docs_troubleshoot/corpus/*.md",
     "apps/expense/business_cases.json",
     "server/static/*.html",
+    "server/static/*.js",
 ]
 
 [tool.pytest.ini_options]

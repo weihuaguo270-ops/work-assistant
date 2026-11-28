@@ -443,12 +443,35 @@ def create_app(
 
     @api.get("/v1/info")
     async def info(x_request_id: str | None = Header(default=None)) -> dict[str, Any]:
+        from react_agent.llm import public_runtime_info
+
         default_app = normalize_app(None)
+        runtime = public_runtime_info()
+        llm_available = bool(runtime.get("llm_available"))
         return {
             "product": "react-agent",
             "version": package_version(),
             "default_app": default_app,
             "applications": list_applications(),
+            "default_mode": "llm" if llm_available else "offline",
+            "llm_available": llm_available,
+            "provider": runtime.get("provider"),
+            "model": runtime.get("model"),
+            "display_name": runtime.get("display_name"),
+            "thinking": runtime.get("thinking"),
+            "thinking_requested": runtime.get("thinking_requested"),
+            "thinking_observed": runtime.get("thinking_observed"),
+            "thinking_control": runtime.get("thinking_control"),
+            "thinking_modes": runtime.get("thinking_modes") or [],
+            "thinking_options": runtime.get("thinking_options") or [],
+            "context_window": runtime.get("context_window"),
+            "context_tokens_used": runtime.get("context_tokens_used"),
+            "context_tokens_estimated": runtime.get("context_tokens_estimated"),
+            "context_tokens_approximate": runtime.get(
+                "context_tokens_approximate", True
+            ),
+            "usage": runtime.get("usage"),
+            "available_models": runtime.get("available_models") or [],
             "features": [
                 "business_skill_contracts",
                 "progressive_skill_context",
@@ -487,10 +510,329 @@ def create_app(
     async def chat(
         request: ChatRequest,
         x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
     ) -> JSONResponse:
         request_id = _request_id(x_request_id)
+        body = request.model_dump(exclude_none=True)
+        if x_actor_id and x_actor_id.strip() and not body.get("actor_id"):
+            body["actor_id"] = x_actor_id.strip()
         status, payload = await run_in_threadpool(
-            _run_chat, chat_handler, request.model_dump(exclude_none=True), request_id
+            _run_chat, chat_handler, body, request_id
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.get("/v1/docs/personal/chat/workspace")
+    async def personal_kb_chat_workspace(
+        document_id: str | None = None,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_chat_workspace
+
+        request_id = _request_id(x_request_id)
+        status, payload = await run_in_threadpool(
+            handle_personal_chat_workspace, request_id, actor_id=x_actor_id, document_id=document_id
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.get("/v1/docs/personal/chat/sessions")
+    async def personal_kb_chat_sessions_list(
+        document_id: str | None = None,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import (
+            handle_personal_chat_sessions_list,
+        )
+
+        request_id = _request_id(x_request_id)
+        status, payload = await run_in_threadpool(
+            handle_personal_chat_sessions_list, request_id, actor_id=x_actor_id, document_id=document_id
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.post("/v1/docs/personal/chat/sessions")
+    async def personal_kb_chat_sessions_create(
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import (
+            handle_personal_chat_session_create,
+        )
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        status, payload = await run_in_threadpool(
+            handle_personal_chat_session_create,
+            body,
+            request_id,
+            actor_id=x_actor_id,
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.get("/v1/docs/personal/chat/sessions/{session_id}")
+    async def personal_kb_chat_session_get(
+        session_id: str,
+        document_id: str | None = None,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import (
+            handle_personal_chat_session_get,
+        )
+
+        request_id = _request_id(x_request_id)
+        status, payload = await run_in_threadpool(
+            handle_personal_chat_session_get,
+            session_id,
+            request_id,
+            actor_id=x_actor_id,
+            document_id=document_id,
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.put("/v1/docs/personal/chat/prefs")
+    @api.post("/v1/docs/personal/chat/prefs")
+    async def personal_kb_chat_prefs_put(
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_chat_prefs_put
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        status, payload = await run_in_threadpool(
+            handle_personal_chat_prefs_put, body, request_id, actor_id=x_actor_id
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.post("/v1/docs/personal/chat")
+    @api.post("/v1/docs/personal/ingest/chat")
+    async def personal_kb_agent_chat(
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_agent_chat
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        status, payload = await run_in_threadpool(
+            handle_personal_agent_chat, body, request_id, actor_id=x_actor_id
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.post("/v1/docs/personal/chat/stream")
+    async def personal_kb_agent_chat_stream(
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> StreamingResponse:
+        """Personal KB Agent progress over the shared SSE frame format."""
+        from react_agent.server.handlers.personal_kb import handle_personal_agent_chat
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        if x_actor_id and x_actor_id.strip() and not body.get("actor_id"):
+            body["actor_id"] = x_actor_id.strip()
+
+        def _personal_handler(req_body: dict, req_id: str):
+            return handle_personal_agent_chat(
+                req_body,
+                req_id,
+                actor_id=x_actor_id or req_body.get("actor_id"),
+            )
+
+        return _sse_response(_personal_handler, body, request_id)
+
+    @api.post("/v1/docs/personal/ingest")
+    @api.post("/v1/docs/personal/ingest/folder-file")
+    async def personal_kb_ingest(
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_ingest
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        status, payload = await run_in_threadpool(
+            handle_personal_ingest, body, request_id, actor_id=x_actor_id,
+            folder_file=request.url.path.endswith("/folder-file"),
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.get("/v1/docs/personal/sources")
+    @api.get("/v1/docs/personal/bookmarks")
+    @api.get("/v1/docs/personal/documents")
+    async def personal_kb_sources(
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_sources
+
+        request_id = _request_id(x_request_id)
+        q = request.query_params.get("q") or request.query_params.get("query") or ""
+        tag = request.query_params.get("tag") or ""
+        status, payload = await run_in_threadpool(
+            handle_personal_sources,
+            request_id,
+            actor_id=x_actor_id,
+            query=q,
+            tag=tag,
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.get("/v1/docs/personal/documents/{document_id}/revisions")
+    async def personal_kb_document_revisions(
+        document_id: str,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import (
+            handle_personal_document_revisions,
+        )
+
+        request_id = _request_id(x_request_id)
+        status, payload = await run_in_threadpool(
+            handle_personal_document_revisions,
+            document_id,
+            request_id,
+            actor_id=x_actor_id,
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.post("/v1/docs/personal/documents/{document_id}/delete")
+    async def personal_kb_document_delete(
+        document_id: str,
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_document_delete
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = {}
+        status, payload = await run_in_threadpool(
+            handle_personal_document_delete,
+            document_id,
+            body if isinstance(body, dict) else {},
+            request_id,
+            actor_id=x_actor_id,
+        )
+        return JSONResponse(payload, status_code=status)
+
+    @api.post("/v1/docs/personal/documents/{document_id}/restore")
+    async def personal_kb_document_restore(
+        document_id: str,
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import (
+            handle_personal_document_restore,
+        )
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        status, payload = await run_in_threadpool(
+            handle_personal_document_restore,
+            document_id,
+            body,
+            request_id,
+            actor_id=x_actor_id,
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.get("/v1/docs/personal/bookmarks/{document_id}")
+    @api.get("/v1/docs/personal/documents/{document_id}")
+    async def personal_kb_get(
+        document_id: str,
+        revision: str | None = None,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_get
+
+        request_id = _request_id(x_request_id)
+        status, payload = await run_in_threadpool(
+            handle_personal_get, document_id, request_id, actor_id=x_actor_id, revision=revision
+        )
+        payload.setdefault("request_id", request_id)
+        return JSONResponse(payload, status_code=status)
+
+    @api.patch("/v1/docs/personal/bookmarks/{document_id}")
+    @api.post("/v1/docs/personal/bookmarks/{document_id}")
+    @api.patch("/v1/docs/personal/documents/{document_id}")
+    @api.post("/v1/docs/personal/documents/{document_id}")
+    async def personal_kb_update(
+        document_id: str,
+        request: Request,
+        x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    ) -> JSONResponse:
+        from react_agent.server.handlers.personal_kb import handle_personal_update
+
+        request_id = _request_id(x_request_id)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        status, payload = await run_in_threadpool(
+            handle_personal_update,
+            document_id,
+            body,
+            request_id,
+            actor_id=x_actor_id,
         )
         payload.setdefault("request_id", request_id)
         return JSONResponse(payload, status_code=status)
@@ -499,9 +841,13 @@ def create_app(
     async def chat_stream(
         request: ChatRequest,
         x_request_id: str | None = Header(default=None),
+        x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
     ) -> StreamingResponse:
+        body = request.model_dump(exclude_none=True)
+        if x_actor_id and x_actor_id.strip() and not body.get("actor_id"):
+            body["actor_id"] = x_actor_id.strip()
         return _sse_response(
-            chat_handler, request.model_dump(exclude_none=True), _request_id(x_request_id)
+            chat_handler, body, _request_id(x_request_id)
         )
 
     @api.get("/v1/chat/stream")
