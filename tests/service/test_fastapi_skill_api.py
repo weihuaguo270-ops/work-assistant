@@ -29,10 +29,7 @@ async def test_fastapi_skill_discovery_context_route_and_safe_run():
         assert catalog_response.status_code == 200
         catalog = catalog_response.json()
         assert catalog["request_id"] == "skills-1"
-        assert {item["name"] for item in catalog["skills"]} == {
-            "docs_troubleshoot",
-            "expense_claim_review",
-        }
+        assert {item["name"] for item in catalog["skills"]} == {"docs_troubleshoot"}
         assert all("instructions" not in item for item in catalog["skills"])
 
         context_response = await client.get(
@@ -53,21 +50,11 @@ async def test_fastapi_skill_discovery_context_route_and_safe_run():
 
         run_response = await client.post(
             "/v1/skills/run",
-            json={
-                "name": "expense_claim_review",
-                "payload": {
-                    "claim": {
-                        "category": "交通",
-                        "amount": 80,
-                        "has_receipt": False,
-                    }
-                },
-            },
+            json={"name": "docs_troubleshoot", "query": "缺少 Authorization 返回什么？"},
         )
         assert run_response.status_code == 200
-        assert (
-            run_response.json()["output"]["decision"] == "reject_no_receipt"
-        )
+        output = run_response.json()["output"]
+        assert output["citations"]
 
 
 @pytest.mark.anyio
@@ -134,18 +121,15 @@ async def test_fastapi_chat_accepts_structured_application_payload():
     from react_agent.server.fastapi_app import create_app
 
     def handler(body, request_id):
-        return 200, {"app": body.get("app"), "claim": body.get("claim")}
+        return 200, {"selection": body.get("selection")}
 
     api = create_app(chat_handler=handler, initialize_runtime=False)
     transport = httpx.ASGITransport(app=api)
     async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
         response = await client.post(
             "/v1/chat",
-            json={
-                "app": "expense",
-                "claim": {"category": "交通", "amount": 80, "has_receipt": True},
-            },
+            json={"selection": {"text": "部署说明"}},
         )
         assert response.status_code == 200
-        assert response.json()["app"] == "expense"
+        assert response.json()["selection"] == {"text": "部署说明"}
 

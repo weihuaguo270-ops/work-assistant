@@ -12,10 +12,18 @@ import urllib.request
 from pathlib import Path
 
 
-def _request(url, body):
+def _request(url, body=None):
     started = time.perf_counter()
-    request = urllib.request.Request(f"{url.rstrip('/')}/v1/chat", data=body,
-                                     headers={"Content-Type": "application/json"}, method="POST")
+    base = url.rstrip("/")
+    if body is None:
+        request = urllib.request.Request(
+            f"{base}/v1/docs/personal/documents",
+            headers={"X-Actor-Id": "reliability-probe"},
+        )
+    else:
+        request = urllib.request.Request(
+            f"{base}/v1/chat", data=body, headers={"Content-Type": "application/json"}
+        )
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             status, payload = response.status, json.loads(response.read().decode("utf-8"))
@@ -27,13 +35,11 @@ def _request(url, body):
 
 
 def run_reliability_suite(url, *, requests=30, concurrency=5):
-    valid = json.dumps({"app": "expense", "claim": {"category": "餐饮", "amount": 128,
-                        "has_receipt": True}}, ensure_ascii=False).encode("utf-8")
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
-        results = list(pool.map(lambda _: _request(url, valid), range(requests)))
+        results = list(pool.map(lambda _: _request(url), range(requests)))
     invalid = [_request(url, b"{bad json"), _request(url, b"[]")]
     latencies = sorted(row["latency_ms"] for row in results)
-    success = sum(row["status"] == 200 and row["payload"].get("decision") == "approve_manager"
+    success = sum(row["status"] == 200 and row["payload"].get("actor_id") == "reliability-probe"
                   for row in results)
     invalid_ok = all(row["status"] == 400 for row in invalid)
     p95_index = max(0, math.ceil(len(latencies) * 0.95) - 1)
@@ -49,15 +55,13 @@ def run_reliability_suite(url, *, requests=30, concurrency=5):
 
 def probe_recovery(url, restart_callback, *, attempts=20, interval=0.1):
     """Verify a dependency outage is visible and service recovery is bounded."""
-    unavailable = _request(url, b"{}")
+    unavailable = _request(url)
     started = time.perf_counter()
     restart_callback()
     recovered = None
     for attempt in range(1, attempts + 1):
         time.sleep(interval)
-        result = _request(url, json.dumps({"app": "expense", "claim": {
-            "category": "餐饮", "amount": 128, "has_receipt": True}},
-            ensure_ascii=False).encode("utf-8"))
+        result = _request(url)
         if result["status"] == 200:
             recovered = {"attempt": attempt, "result": result}
             break

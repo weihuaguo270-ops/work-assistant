@@ -7,7 +7,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -20,20 +19,6 @@ from react_agent.eval.http_execution import run_execution_http_smoke  # noqa: E4
 def _get(url: str) -> tuple[int, dict]:
     with urllib.request.urlopen(url, timeout=10) as resp:
         return resp.status, json.loads(resp.read().decode("utf-8"))
-
-
-def _post(url: str, body: dict) -> tuple[int, dict]:
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        return e.code, json.loads(e.read().decode("utf-8"))
 
 
 def main() -> int:
@@ -51,25 +36,27 @@ def main() -> int:
     print(f"[deploy] ready  {status} -> {ready.get('status')}")
     ok &= status == 200 and ready.get("status") == "ready"
 
-    for path, title in (("/ui", "<title>个人知识库</title>"), ("/expense", "<title>报销办理")):
-        with urllib.request.urlopen(f"{base}{path}", timeout=10) as response:
-            print(f"[deploy] GET {path} {response.status}")
-            ok &= response.status == 200 and title in response.read().decode("utf-8")
+    with urllib.request.urlopen(f"{base}/ui", timeout=10) as response:
+        print(f"[deploy] GET /ui {response.status}")
+        ok &= response.status == 200 and "<title>个人知识库</title>" in response.read().decode("utf-8")
 
-    status, exp = _post(
-        f"{base}/v1/chat",
-        {
-            "app": "expense",
-            "claim": {"category": "餐饮", "amount": 128, "has_receipt": True},
-        },
+    library = urllib.request.Request(
+        f"{base}/v1/docs/personal/documents",
+        headers={"X-Actor-Id": "deploy-smoke"},
     )
-    print(f"[deploy] chat expense {status} decision={exp.get('decision')}")
-    ok &= status == 200 and exp.get("decision") == "approve_manager"
+    with urllib.request.urlopen(library, timeout=10) as response:
+        payload = json.load(response)
+        print(f"[deploy] personal documents {response.status}")
+        ok &= (
+            response.status == 200
+            and payload.get("actor_id") == "deploy-smoke"
+            and isinstance(payload.get("documents"), list)
+        )
 
     status, info = _get(f"{base}/v1/info")
     apps = [a["id"] for a in info.get("applications", [])]
     print(f"[deploy] info apps={apps}")
-    ok &= status == 200 and "expense" in apps and "default" in apps
+    ok &= status == 200 and apps == ["default"]
 
     exec_http = run_execution_http_smoke(base)
     s = exec_http["summary"]
@@ -79,7 +66,7 @@ def main() -> int:
     status, wfs = _get(f"{base}/v1/workflows")
     names = [w.get("name") for w in wfs.get("workflows", [])]
     print(f"[deploy] workflows {status} -> {names}")
-    ok &= status == 200 and "expense_claim_review@1" in names
+    ok &= status == 200 and "docs_troubleshoot" in names
 
     print(f"[deploy] overall={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1

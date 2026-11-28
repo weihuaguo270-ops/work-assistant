@@ -260,12 +260,12 @@ def test_fastapi_stream_get_query_form_maps_body():
         return 200, {"answer": "ok"}
 
     text = _FastapiStream(handler).stream(
-        method="GET", params={"message": "hi", "app": "expense", "max_steps": "3"}
+        method="GET", params={"message": "hi", "app": "default", "max_steps": "3"}
     )
     frames = _parse_frames(text)
     assert frames[0]["event"] == "started"
     assert seen["message"] == "hi"
-    assert seen["app"] == "expense"
+    assert seen["app"] == "default"
     assert seen["max_steps"] == 3  # 查询参数里的字符串被转成 int
     assert frames[-1]["event"] == "done"
 

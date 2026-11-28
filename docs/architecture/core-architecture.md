@@ -105,7 +105,6 @@ python scripts/eval/docs/run_docs_troubleshoot_eval.py          # 默认 agent �
 |------|----------|---------------|------|----------|----------|
 | `default` | **是**（`REACT_AGENT_SERVER_LLM=1`） | — | — | 沙箱子进程（离线 smoke 时进程内） | 仅工具自身 |
 | `docs_troubleshoot` | 否 | 本地文件 + 可选本地 git | 进程内 RAG（keyword） | 进程内 | 自探进程内；外部探测受 SSRF 守卫 |
-| `expense` | 否（LLM 模式直接 501） | 本地 JSON / Markdown | 进程内 RAG（keyword） | 无工具 | 无 |
 
 两条与本表相关的实现约定：
 

@@ -60,6 +60,7 @@ services:
       REACT_AGENT_PORT: "8765"
       REACT_AGENT_RAG_MODE: keyword
       REACT_AGENT_DISABLE_MCP: "1"
+      REACT_AGENT_SERVER_OFFLINE_REACT: ${REACT_AGENT_SERVER_OFFLINE_REACT:-0}
       REACT_AGENT_TASK_STORE: postgresql
       REACT_AGENT_DATABASE_URL: ${REACT_AGENT_DATABASE_URL:-postgresql+psycopg://learn:dev-password@postgres:5432/learn}
       REACT_AGENT_QUEUE_BACKEND: redis
@@ -162,6 +163,7 @@ services:
       REACT_AGENT_DATA_DIR: /app/data
       REACT_AGENT_RAG_MODE: keyword
       REACT_AGENT_DISABLE_MCP: "1"
+      REACT_AGENT_SERVER_OFFLINE_REACT: ${REACT_AGENT_SERVER_OFFLINE_REACT:-0}
     volumes:
       - react-agent-data:/app/data
 

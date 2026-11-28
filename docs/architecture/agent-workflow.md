@@ -53,7 +53,7 @@ python -m react_agent.workflow run docs_troubleshoot --query "401 返回什么�
 | Legacy Workflow | `demo_workflow.py` / workflow CLI | `REACT_AGENT_DOCS_ENGINE=workflow` |
 | 工具级演示 | `demo_docs_troubleshoot.py` | 同上 |
 | HTTP 服务 | `python -m react_agent.server` | 同上 |
-| Context / RAG / MCP / 报销 | `demos/*` | 实验能力，见 [`EXPERIMENTAL.md`](EXPERIMENTAL.md) |
+| Context / RAG / MCP | `demos/*` | 实验能力，见 [`EXPERIMENTAL.md`](EXPERIMENTAL.md) |
 
 ## Context / RAG / MCP
 

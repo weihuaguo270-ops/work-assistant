@@ -99,13 +99,13 @@ RUN_BUSINESS_SKILL_DEF = {
             "properties": {
                 "name": {
                     "type": "string",
-                    "enum": ["docs_troubleshoot", "expense_claim_review"],
+                    "enum": ["docs_troubleshoot"],
                     "description": "业务 Skill 名称",
                 },
                 "query": {"type": "string", "description": "自然语言业务问题"},
                 "payload_json": {
                     "type": "string",
-                    "description": "结构化输入 JSON；报销 Skill 需包含 claim 对象",
+                    "description": "结构化输入 JSON",
                 },
             },
             "required": ["name"],
@@ -121,7 +121,7 @@ GET_BUSINESS_SKILL_CONTEXT_DEF = {
         "parameters": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "enum": ["docs_troubleshoot", "expense_claim_review"]},
+                "name": {"type": "string", "enum": ["docs_troubleshoot"]},
                 "level": {"type": "string", "enum": ["instructions", "full"]},
             },
             "required": ["name"],

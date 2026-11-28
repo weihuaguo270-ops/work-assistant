@@ -51,8 +51,7 @@ def test_health_and_chat_offline(monkeypatch):
         apps = [a["id"] for a in (info.get("applications") or [])]
         assert "docs_troubleshoot" not in apps
         assert info["default_app"] == "default"
-        assert "expense" in apps
-        assert "default" in apps
+        assert apps == ["default"]
 
         # pillars 必须与实际应用注册表一致（此前硬编码三支柱，含未绑定的 rag_research）
         derived = []
@@ -102,7 +101,7 @@ def test_health_and_chat_offline(monkeypatch):
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/workflows", timeout=5) as resp:
             wfs = json.loads(resp.read().decode("utf-8"))
-        assert any(w["name"] == "docs_troubleshoot" for w in wfs.get("workflows", []))
+        assert {w["name"] for w in wfs["workflows"]} == {"docs_troubleshoot"}
 
         req2 = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/workflows/run",

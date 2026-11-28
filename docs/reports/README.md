@@ -31,7 +31,7 @@ Phase 报告已迁移到对应的 spec 验收证据目录：
 ## 📚 查找验收报告
 
 - **Harness Phase 0-5** → [`../specs/harness/evidence/`](../specs/harness/evidence/)
-- **Expense 验收证据** → [`../specs/expense/evidence/`](../specs/expense/evidence/)
+- **Expense 验收证据** → [归档验收记录](https://github.com/weihuaguo270-ops/work-assistant/blob/e6a0869833bade1ccc3b7dcdcde22dc84a3b0373/docs/specs/expense/evidence/s8-final-acceptance.md)
 - **项目状态** → [`../STATUS.md`](../STATUS.md)
 
 ---

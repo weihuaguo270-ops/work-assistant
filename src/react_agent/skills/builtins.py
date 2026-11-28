@@ -13,7 +13,6 @@ _DOCS_KEYWORDS = (
     "502", "504", "trace", "日志", "报错", "错误码", "限流", "超时",
     "接口", "文档", "排障", "故障",
 )
-_EXPENSE_KEYWORDS = ("报销", "发票", "收据", "差旅", "费用", "额度", "审批")
 
 _DOCS_INPUT_SCHEMA = {
     "type": "object",
@@ -51,33 +50,6 @@ _DOCS_OUTPUT_SCHEMA = {
         "multimodal": {"type": "object"},
     },
 }
-_EXPENSE_INPUT_SCHEMA = {
-    "type": "object",
-    "required": ["claim"],
-    "properties": {
-        "claim": {
-            "type": "object",
-            "required": ["category", "amount", "has_receipt"],
-            "properties": {
-                "category": {"type": "string", "minLength": 1},
-                "amount": {"type": "number", "minimum": 0, "maximum": 100_000_000},
-                "has_receipt": {"type": "boolean"},
-                "pre_approved": {"type": "boolean"},
-            },
-        }
-    },
-}
-_EXPENSE_OUTPUT_SCHEMA = {
-    "type": "object",
-    "required": ["ok", "answer", "refused", "decision", "citations"],
-    "properties": {
-        "ok": {"type": "boolean"},
-        "answer": {"type": "string"},
-        "refused": {"type": "boolean"},
-        "decision": {"type": "string", "minLength": 1},
-        "citations": {"type": "array", "minItems": 1},
-    },
-}
 
 
 def _keyword_score(query: str, keywords: tuple[str, ...]) -> int:
@@ -88,11 +60,6 @@ def _keyword_score(query: str, keywords: tuple[str, ...]) -> int:
 def _match_docs(query: str, payload: dict[str, Any]) -> int:
     evidence = {"error_response", "log_excerpt", "trace_context", "request_headers"}
     return (80 if evidence.intersection(payload) else 0) + _keyword_score(query, _DOCS_KEYWORDS)
-
-
-def _match_expense(query: str, payload: dict[str, Any]) -> int:
-    structured = 100 if isinstance(payload.get("claim"), dict) else 0
-    return structured + _keyword_score(query, _EXPENSE_KEYWORDS)
 
 
 def _run_docs(payload: dict[str, Any]) -> dict[str, Any]:
@@ -126,20 +93,6 @@ def _verify_docs(output: dict[str, Any]) -> dict[str, bool]:
         ),
         "diagnosis_built": isinstance(output.get("diagnosis"), dict)
         and bool(output["diagnosis"].get("phenomenon")),
-    }
-
-
-def _run_expense(payload: dict[str, Any]) -> dict[str, Any]:
-    from react_agent.apps.expense.offline_answer import answer_offline
-
-    return answer_offline({"claim": payload["claim"]})
-
-
-def _verify_expense(output: dict[str, Any]) -> dict[str, bool]:
-    return {
-        "claim_parsed": bool(output.get("ok")),
-        "deterministic_decision": bool(output.get("decision")),
-        "policy_cited": bool(output.get("citations")),
     }
 
 
@@ -216,46 +169,6 @@ def register_builtin_skills() -> None:
                 success_conditions=("输出结构化 diagnosis", "引用真实存在或明确拒答", "不执行生产修复"),
                 human_handoff_conditions=("证据不足以区分根因", "需要修改配置、重启或回滚", "访问未授权租户数据"),
                 forbidden_actions=("modify_production", "restart_service", "rollback_production", "claim_unique_root_cause_without_evidence"),
-            ),
-        )
-    )
-    register_skill(
-        SkillDef(
-            name="expense_claim_review",
-            scenario="expense_approval",
-            description="Apply deterministic receipt, limit, and approval-level rules.",
-            version="1",
-            workflow="expense_rule_engine@1",
-            risk_level="read_only",
-            owner="finance-automation",
-            required_inputs=("claim",),
-            required_outputs=("answer", "refused", "decision", "citations"),
-            allowed_tools=(),
-            instructions=(
-                "Require a structured claim with category, amount, and receipt state.",
-                "Use the deterministic policy rule engine as the decision authority.",
-                "Explain the decision code and cite the policy source.",
-            ),
-            release_checks=(
-                "claim_parsed",
-                "deterministic_decision",
-                "policy_cited",
-            ),
-            input_schema=_EXPENSE_INPUT_SCHEMA,
-            output_schema=_EXPENSE_OUTPUT_SCHEMA,
-            executor=_run_expense,
-            verifier=_verify_expense,
-            matcher=_match_expense,
-            boundary=_boundary(
-                name="expense_claim_review", scenario="expense_approval",
-                purpose="按确定性费用规则给出报销审核结果，不直接写入台账。",
-                workflow="expense_rule_engine@1", risk_level="read_only", agent_callable=True,
-                owner="finance-automation", allowed_tools=(),
-                required_steps=("校验费用字段", "执行收据、额度和预审批规则", "返回决定代码和政策引用"),
-                required_inputs=("claim",), required_outputs=("answer", "refused", "decision", "citations"),
-                success_conditions=("决定来自规则引擎", "引用政策", "不修改 ExpenseLedger"),
-                human_handoff_conditions=("规则未覆盖费用类型", "金额或凭证需要人工核验", "需要持久化审批结果"),
-                forbidden_actions=("write_expense_ledger", "approve_without_receipt", "change_policy"),
             ),
         )
     )

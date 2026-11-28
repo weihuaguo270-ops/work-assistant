@@ -23,18 +23,13 @@ class ContractCase:
 
 DEFAULT_ROUTE_CASES = (
     RouteCase("API 401 如何排障", "docs_troubleshoot"),
-    RouteCase("请检查这个报销单", "expense_claim_review", {"claim": {"category": "餐饮", "amount": 80, "has_receipt": True}}),
     RouteCase("写一首诗", "", None),
 )
 
 
 DEFAULT_CONTRACT_CASES = (
-    ContractCase(
-        "expense_claim_review",
-        {"claim": {"category": "交通", "amount": 80, "has_receipt": False}},
-    ),
     ContractCase("docs_troubleshoot", {"query": "股价明天多少"}),
-    ContractCase("expense_claim_review", {"claim": {"category": "交通", "amount": "bad", "has_receipt": True}}, False),
+    ContractCase("docs_troubleshoot", {"query": ""}, False),
 )
 
 
