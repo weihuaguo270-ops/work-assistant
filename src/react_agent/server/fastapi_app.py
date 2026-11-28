@@ -345,11 +345,9 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if initialize_runtime:
-            from react_agent.apps.docs_troubleshoot.index import reset_index
             from react_agent.tools import enable_app_tools
 
             enable_app_tools()
-            reset_index()
         yield
 
     api = FastAPI(

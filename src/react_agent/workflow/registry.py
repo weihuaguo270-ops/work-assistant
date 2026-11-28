@@ -43,10 +43,15 @@ def run_workflow(
     wf = get_workflow(name)
     tools = tool_registry
     if tools is None:
-        from react_agent.tools import TOOL_REGISTRY, enable_app_tools
+        if name == "docs_troubleshoot":
+            from react_agent.tools import get_registry
 
-        enable_app_tools()
-        tools = TOOL_REGISTRY
+            tools = get_registry(name)
+        else:
+            from react_agent.tools import TOOL_REGISTRY, enable_app_tools
+
+            enable_app_tools()
+            tools = TOOL_REGISTRY
     return WorkflowRunner(wf, tool_registry=tools).run(initial_state)
 
 

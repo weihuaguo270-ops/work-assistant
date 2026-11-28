@@ -8,21 +8,20 @@ import time
 import urllib.error
 import urllib.request
 
-os.environ.setdefault("REACT_AGENT_APP", "docs_troubleshoot")
-os.environ.setdefault("REACT_AGENT_DEFAULT_APP", "docs_troubleshoot")
+import pytest
+
 os.environ.setdefault("REACT_AGENT_RAG_MODE", "keyword")
 os.environ.setdefault("REACT_AGENT_DISABLE_MCP", "1")
 
 
-def test_health_and_chat_offline():
+def test_health_and_chat_offline(monkeypatch):
+    monkeypatch.delenv("REACT_AGENT_DEFAULT_APP", raising=False)
+    monkeypatch.setenv("REACT_AGENT_SERVER_OFFLINE_REACT", "1")
+
     from http.server import ThreadingHTTPServer
 
+    monkeypatch.delenv("REACT_AGENT_APP", raising=False)
     from react_agent.server.app import AgentHandler
-    from react_agent.apps.docs_troubleshoot.index import reset_index
-    from react_agent.tools import enable_app_tools
-
-    enable_app_tools()
-    reset_index()
 
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), AgentHandler)
     port = httpd.server_address[1]
@@ -50,7 +49,8 @@ def test_health_and_chat_offline():
             info = json.loads(resp.read().decode("utf-8"))
         assert info.get("product") == "react-agent"
         apps = [a["id"] for a in (info.get("applications") or [])]
-        assert "docs_troubleshoot" in apps
+        assert "docs_troubleshoot" not in apps
+        assert info["default_app"] == "default"
         assert "expense" in apps
         assert "default" in apps
 
@@ -74,20 +74,31 @@ def test_health_and_chat_offline():
             ready = json.loads(resp.read().decode("utf-8"))
         assert resp.status == 200
         assert ready["status"] == "ready"
-        assert ready.get("chunks", 0) > 0
+        assert ready["app"] == "default"
         assert ready["sandbox"]["backend"] in ("process", "container")
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/v1/chat",
-            data=json.dumps({"message": "缺少 Authorization 返回什么?"}).encode("utf-8"),
+            data=json.dumps({"message": "请用 calculator 计算 17*19"}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         assert body.get("request_id")
-        assert "401" in body.get("answer", "") or "unauthorized" in body.get("answer", "").lower()
-        assert body.get("mode") == "offline"
+        assert "323" in body["answer"]
+        assert body["mode"] == "offline_react"
+
+        retired = urllib.request.Request(
+            f"http://127.0.0.1:{port}/v1/chat",
+            data=json.dumps({"app": "docs_troubleshoot", "message": "HTTP 401"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(retired, timeout=10)
+        assert error.value.code == 400
+        assert json.load(error.value)["error"]["message"] == "unknown app: docs_troubleshoot"
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/workflows", timeout=5) as resp:
             wfs = json.loads(resp.read().decode("utf-8"))

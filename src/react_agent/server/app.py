@@ -14,7 +14,6 @@ from urllib.parse import parse_qs, urlparse
 
 # Service defaults before heavy imports
 os.environ.setdefault("REACT_AGENT_DISABLE_MCP", "1")
-os.environ.setdefault("REACT_AGENT_DEFAULT_APP", "docs_troubleshoot")
 os.environ.setdefault("REACT_AGENT_RAG_MODE", "keyword")
 
 from react_agent.server.auth import (
@@ -599,7 +598,6 @@ class AgentHandler(BaseHTTPRequestHandler):
 
 
 def serve(host: str = "127.0.0.1", port: int = 8765):
-    from react_agent.apps.docs_troubleshoot.index import reset_index
     from react_agent.server.auth import (
         HostValidationError,
         host_validation_mode,
@@ -614,9 +612,6 @@ def serve(host: str = "127.0.0.1", port: int = 8765):
         print(f"[server] FATAL: {exc}")
         raise SystemExit(2) from exc
 
-    # 不再在启动期调用 enable_app_tools()：app 工具改为按请求作用域提供
-    # （tools.set_request_app / get_registry），避免 docs 工具对其他应用可见。
-    reset_index()
     httpd = ThreadingHTTPServer((host, port), AgentHandler)
     print(f"[server] listening on http://{host}:{port}")
     print(f"[server] host validation mode: {host_validation_mode()}")
@@ -627,7 +622,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765):
     gate_warning = confirmation_gate_startup_warning()
     if gate_warning:
         print(gate_warning)
-    print("[server] POST /v1/chat  app=default|docs_troubleshoot|expense")
+    print("[server] POST /v1/chat  app=default|expense")
     print("[server] POST /v1/docs/personal/ingest  GET /v1/docs/personal/bookmarks")
     print("[server] POST /v1/docs/personal/chat  personal KB Agent (shared llm_config)")
     print("[server] POST /v1/docs/personal/chat/stream  personal KB SSE")

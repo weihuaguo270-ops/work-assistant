@@ -23,9 +23,6 @@ import pytest
 httpx = pytest.importorskip("httpx")
 pytest.importorskip("fastapi")
 
-# 与 test_server_http.py 一致：让 stdlib 面的 /v1/chat 走离线 docs 路径（无 LLM）
-os.environ.setdefault("REACT_AGENT_APP", "docs_troubleshoot")
-os.environ.setdefault("REACT_AGENT_DEFAULT_APP", "docs_troubleshoot")
 os.environ.setdefault("REACT_AGENT_RAG_MODE", "keyword")
 os.environ.setdefault("REACT_AGENT_DISABLE_MCP", "1")
 
@@ -87,7 +84,7 @@ class _FastapiStream:
 
 
 class _StdlibStream:
-    """真实 socket 上的 stdlib SSE 端点（离线 docs 路径，无 LLM）。"""
+    """真实 socket 上的 stdlib SSE 端点。"""
 
     def __init__(self):
         from http.server import ThreadingHTTPServer
@@ -276,11 +273,12 @@ def test_fastapi_stream_get_query_form_maps_body():
 # ── 4. 跨面帧格式一致（stdlib 真实端点 vs FastAPI ASGI） ──
 
 
-def test_both_surfaces_produce_the_same_frame_format():
+def test_both_surfaces_produce_the_same_frame_format(monkeypatch):
+    monkeypatch.setenv("REACT_AGENT_SERVER_OFFLINE_REACT", "1")
     stdlib = _StdlibStream()
     try:
         stdlib_headers, stdlib_body = stdlib.stream(
-            query="message=%E7%BC%BA%E5%B0%91%20Authorization%20%E8%BF%94%E5%9B%9E%E4%BB%80%E4%B9%88"
+            query="app=default&message=calculator%2017%2A19"
         )
     finally:
         stdlib.close()
@@ -295,6 +293,7 @@ def test_both_surfaces_produce_the_same_frame_format():
     for frames in (stdlib_frames, fastapi_frames):
         assert frames[0]["event"] == "started"
         assert frames[-1]["event"] == "done"
+        assert frames[-1]["data"]["ok"] is True
         assert [f["id"] for f in frames] == list(range(1, len(frames) + 1))
         assert all(isinstance(f["data"], dict) for f in frames)
 

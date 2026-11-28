@@ -33,6 +33,15 @@ def _clean_gate_env(monkeypatch):
         set_hitl(original)
 
 
+@pytest.fixture
+def docs_tool_scope(monkeypatch):
+    from react_agent.server import chat_router
+
+    monkeypatch.setattr(
+        chat_router, "APPLICATIONS", [*chat_router.APPLICATIONS, {"id": "docs_troubleshoot"}]
+    )
+
+
 def test_default_mode_is_async_and_enforced():
     """未设环境变量时默认 async，不应告警。"""
     status = confirmation_gate_status()
@@ -69,7 +78,7 @@ def test_auto_allow_lists_reachable_side_effect_tools(monkeypatch):
     assert "probe_service_health" not in status["unenforced_confirm_tools"]
 
 
-def test_confirm_read_reported_unreachable_under_default_sandbox(monkeypatch):
+def test_confirm_read_reported_unreachable_under_default_sandbox(monkeypatch, docs_tool_scope):
     """CONFIRM_READ 不在沙箱子进程注册表里 → 默认配置下不可达。"""
     monkeypatch.setenv("REACT_AGENT_APPROVAL_MODE", "auto_allow")
     status = confirmation_gate_status()
@@ -79,7 +88,7 @@ def test_confirm_read_reported_unreachable_under_default_sandbox(monkeypatch):
     assert "read_config_snapshot" not in (status.get("auto_allowed_confirm_read_tools") or [])
 
 
-def test_sandbox_off_makes_confirm_read_listed(monkeypatch):
+def test_sandbox_off_makes_confirm_read_listed(monkeypatch, docs_tool_scope):
     """沙箱关闭后 CONFIRM_READ 可达 → 进入 auto_allowed_confirm_read_tools。"""
     from react_agent.harness.sandbox import SANDBOX
 
@@ -94,7 +103,7 @@ def test_sandbox_off_makes_confirm_read_listed(monkeypatch):
         SANDBOX.strategy = original
 
 
-def test_strict_mode_reports_confirm_read_allowlist(monkeypatch):
+def test_strict_mode_reports_confirm_read_allowlist(monkeypatch, docs_tool_scope):
     monkeypatch.setenv("REACT_AGENT_APPROVAL_MODE", "auto_allow")
     monkeypatch.setenv("REACT_AGENT_STRICT_CONFIRM", "1")
     status = confirmation_gate_status()

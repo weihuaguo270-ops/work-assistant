@@ -85,7 +85,7 @@ def main() -> None:
         await_api()
         docker("stop", worker)
         worker_stopped = True
-        status, submitted = request("POST", "/v1/tasks", {"message": "HTTP 401", "app": "docs_troubleshoot"})
+        status, submitted = request("POST", "/v1/tasks", {"app": "expense", "claim": {"category": "餐饮", "amount": 128, "has_receipt": True}})
         assert status == 202 and submitted["status"] == "queued", submitted
         task_id = submitted["task_id"]
         assert task(task_id, "queued")["started_at"] is None

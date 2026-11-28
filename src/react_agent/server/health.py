@@ -198,11 +198,9 @@ def capture_approval_status(payload: dict) -> str | None:
 
 
 def _default_app() -> str:
-    return (
-        os.environ.get("REACT_AGENT_DEFAULT_APP")
-        or os.environ.get("REACT_AGENT_APP")
-        or "docs_troubleshoot"
-    ).strip()
+    from react_agent.server.chat_router import normalize_app
+
+    return normalize_app(None)
 
 
 def liveness_payload(*, request_id: str) -> dict[str, Any]:
@@ -215,7 +213,7 @@ def liveness_payload(*, request_id: str) -> dict[str, Any]:
 
 
 def readiness_check() -> tuple[bool, dict[str, Any]]:
-    """检查 Sandbox 后端和默认应用依赖。"""
+    """检查必需的 Sandbox 后端是否可用。"""
     from react_agent.harness import SANDBOX
 
     app = _default_app()
@@ -230,38 +228,7 @@ def readiness_check() -> tuple[bool, dict[str, Any]]:
                 "error": str(error or "")[:200],
                 "sandbox": sandbox_status,
             }
-    if app != "docs_troubleshoot":
-        return True, {
-            "app": app,
-            "reason": "non_docs_app_skipped",
-            "sandbox": sandbox_status,
-        }
-
-    try:
-        from react_agent.apps.docs_troubleshoot.index import get_index
-
-        idx = get_index()
-        n = len(getattr(idx, "chunks", []) or [])
-        if n <= 0:
-            return False, {
-                "app": app,
-                "chunks": 0,
-                "reason": "empty_index",
-                "sandbox": sandbox_status,
-            }
-        return True, {
-            "app": app,
-            "chunks": n,
-            "rag_mode": os.environ.get("REACT_AGENT_RAG_MODE", ""),
-            "sandbox": sandbox_status,
-        }
-    except Exception as exc:
-        return False, {
-            "app": app,
-            "reason": "index_error",
-            "error": str(exc)[:200],
-            "sandbox": sandbox_status,
-        }
+    return True, {"app": app, "sandbox": sandbox_status}
 
 
 def readiness_payload(*, request_id: str) -> tuple[int, dict[str, Any]]:

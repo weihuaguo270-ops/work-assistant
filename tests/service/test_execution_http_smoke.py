@@ -8,7 +8,6 @@ import time
 import urllib.error
 import urllib.request
 
-os.environ.setdefault("REACT_AGENT_DEFAULT_APP", "docs_troubleshoot")
 os.environ.setdefault("REACT_AGENT_RAG_MODE", "keyword")
 os.environ.setdefault("REACT_AGENT_DISABLE_MCP", "1")
 os.environ.setdefault("REACT_AGENT_SERVER_OFFLINE_REACT", "1")
