@@ -87,6 +87,30 @@
           "Phase 5": []
         }
       }
+    },
+    "team-knowledge": {
+      "display_name": "企业团队知识库与视频整理",
+      "goal": "docs/specs/goals/team-knowledge.md",
+      "progress_source": "docs/specs/team-knowledge/progress.yaml",
+      "source_spec": "docs/specs/team-knowledge/spec.md",
+      "specs": [
+        "docs/specs/team-knowledge/spec.md"
+      ],
+      "gate": {
+        "command_template": "python scripts/ci/spec_stage_gate.py --spec team-knowledge --stage {stage}",
+        "artifact_dir": "artifacts/team-knowledge/stage-gates",
+        "tests": {
+          "P1": [
+            "tests/apps/docs_troubleshoot/test_team_knowledge.py",
+            "tests/apps/docs_troubleshoot/test_personal_kb_e2e.py",
+            "tests/apps/docs_troubleshoot/test_team_knowledge_browser.py"
+          ],
+          "P2": [
+            "tests/apps/docs_troubleshoot/test_team_knowledge.py"
+          ],
+          "P3": []
+        }
+      }
     }
   }
 }

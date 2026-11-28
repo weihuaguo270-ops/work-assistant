@@ -30,6 +30,7 @@ from react_agent.cot import COT
 from react_agent.prompts import ROLE_MANAGER
 from react_agent.context import CONTEXT
 from react_agent.harness import start_trajectory, current_trajectory, finish_trajectory
+from react_agent.harness.recorder import recording_to_disk
 from react_agent.harness import SANDBOX
 from react_agent.llm import LLM_DEFAULT, LLM, get_default_llm, LLMCancelled
 from react_agent.tools import TOOL_REGISTRY, TOOL_DEFINITIONS, get_registry, get_tool_definitions
@@ -121,7 +122,8 @@ def _finish_with_save(answer: str = ""):
     if traj and hasattr(traj, 'steps'):
         steps = list(traj.steps)
         _last_trajectory_steps.set(steps)
-        last_trajectory_steps[:] = steps
+        if recording_to_disk():
+            last_trajectory_steps[:] = steps
     filepath = finish_trajectory(answer)
     if traj:
         _stream_event("trajectory", {
@@ -156,7 +158,7 @@ def _is_personal_kb_scope() -> bool:
     try:
         from react_agent.tools import active_tools_app
 
-        return (active_tools_app() or "").strip().lower() in ("personal_kb", "personal")
+        return (active_tools_app() or "").strip().lower() in ("personal_kb", "personal", "team_knowledge")
     except Exception:
         return False
 
@@ -698,6 +700,10 @@ def react_loop(user_query, max_steps=None, tool_defs=None, history=None):
 
 
 def _run_react_loop(user_query, max_steps, tool_defs, history):
+    def trace(*parts):
+        if recording_to_disk():
+            print(*parts)
+
     personal_scope = _is_personal_kb_scope()
     # Personal KB never needs the repo RAG index; skip without a process-wide
     # REACT_AGENT_SKIP_RAG flag so other apps in the same process keep loading.
@@ -723,14 +729,14 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
     if app_prompt and personal_scope:
         # Personal KB keeps its own prompt only — no ReAct format dogma stacked on.
         system_prompt = app_prompt
-        print("[应用] personal_kb")
+        trace("[应用] personal_kb")
     elif app_prompt:
         system_prompt = app_prompt + "\n\n---\n运行时补充规则：\n" + base_prompt
-        print("[应用] docs_troubleshoot")
+        trace("[应用] docs_troubleshoot")
     else:
         role_enhanced = ROLE_MANAGER.inject(base_prompt, query=user_query)
         system_prompt = COT.inject(role_enhanced, query=user_query)
-        print(f"[角色] {ROLE_MANAGER.current_role_name()}")
+        trace(f"[角色] {ROLE_MANAGER.current_role_name()}")
 
     llm = _active_llm()
     if llm is None or (
@@ -767,7 +773,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
     )
     if entry_trim.get("occurred"):
         note_context_prepare(entry_trim)
-        print(
+        trace(
             f"  [上下文] 入口保护裁剪 "
             f"{entry_trim.get('messages_removed', 0)} 条"
             f"（{entry_trim.get('messages_before')}→{entry_trim.get('messages_after')}）"
@@ -776,11 +782,11 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
     messages.extend(prior)
     messages.append({"role": "user", "content": user_query})
 
-    print(f"\n{'='*60}")
-    print(f"用户: {user_query}")
+    trace(f"\n{'='*60}")
+    trace(f"用户: {user_query}")
     if prior:
-        print(f"(附带 {len(prior)} 条会话历史)")
-    print(f"{'='*60}\n")
+        trace(f"(附带 {len(prior)} 条会话历史)")
+    trace(f"{'='*60}\n")
 
     last_content = ""
     tools_were_used = False
@@ -794,11 +800,11 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
         try:
             _ensure_not_cancelled()
         except LLMCancelled:
-            print("  [取消] 客户端已断开，停止本次 ReAct 循环")
+            trace("  [取消] 客户端已断开，停止本次 ReAct 循环")
             _stream_event("cancelled", {"step": step - 1, "reason": "client_disconnected"})
             _finish_with_save("")
             raise
-        print(f"--- Step {step}/{max_steps} ---")
+        trace(f"--- Step {step}/{max_steps} ---")
         _stream_state.set(_stream_state.get()._replace(step=step))
         _stream_event("step", {"step": step, "max_steps": max_steps, "status": "started"})
         traj = current_trajectory()
@@ -816,7 +822,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
         )
         step_tool_defs = [] if reserve_final else tool_defs
         if reserve_final:
-            print("  [Harness] 收尾步：禁止工具，强制 FINAL ANSWER")
+            trace("  [Harness] 收尾步：禁止工具，强制 FINAL ANSWER")
             if personal_scope:
                 reserve_hint = (
                     "这是最后一步，禁止再调用工具。"
@@ -846,7 +852,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
                     prepare=True,
                 )
             except ContextBudgetExceeded as budget_exc:
-                print(f"  [上下文] 超预算，停止发送: {budget_exc}")
+                trace(f"  [上下文] 超预算，停止发送: {budget_exc}")
                 note_context_prepare(getattr(budget_exc, "stats", None) or {})
                 answer = (
                     "当前对话上下文已超出工作区输入预算，无法继续调用模型。"
@@ -863,7 +869,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
                 )
                 return answer
             except LLMCancelled:
-                print("  [取消] 客户端已断开，停止本次 ReAct 循环")
+                trace("  [取消] 客户端已断开，停止本次 ReAct 循环")
                 _stream_event("cancelled", {"step": step, "reason": "client_disconnected"})
                 _finish_with_save("")
                 raise
@@ -873,7 +879,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
             raise RuntimeError("模型请求失败，请稍后重试。")
         last_content = msg.get("content", "") or ""
         if last_content.strip():
-            print(f"[LLM思考] {last_content[:200]}")
+            trace(f"[LLM思考] {last_content[:200]}")
         if traj:
             traj.add_thought(step, last_content)
 
@@ -884,10 +890,10 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
         tool_calls = msg.get("tool_calls", []) or []
         if reserve_final and tool_calls:
             # 个别模型忽略空 tools，仍发 tool_calls → 拒绝并强制总结
-            print("  [Harness] 收尾步仍请求工具，已拒绝并强制总结")
+            trace("  [Harness] 收尾步仍请求工具，已拒绝并强制总结")
             answer = _force_finalize(messages, reason="reserve_final_step_blocked_tools")
             if answer.strip():
-                print(f"\n>>> 最终答案: {answer.strip()}")
+                trace(f"\n>>> 最终答案: {answer.strip()}")
             _finish_with_save(answer.strip())
             _stream_answer(answer)
             return answer
@@ -896,21 +902,21 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
             # 检查是否有最终答案标记（大小写不敏感）
             fa = _extract_final_answer(last_content)
             if fa is not None:
-                print(f"\n>>> 最终答案: {fa}")
+                trace(f"\n>>> 最终答案: {fa}")
                 _finish_with_save(fa)
                 _stream_answer(fa)
                 _stream_event("step", {"step": step, "status": "completed", "kind": "final"})
                 return fa
             # Personal KB answers in natural language (no FINAL ANSWER marker).
             if personal_scope and len(last_content.strip()) > 5:
-                print(f"\n>>> 最终答案: {last_content.strip()}")
+                trace(f"\n>>> 最终答案: {last_content.strip()}")
                 _finish_with_save(last_content.strip())
                 _stream_answer(last_content)
                 _stream_event("step", {"step": step, "status": "completed", "kind": "final"})
                 return last_content
             # 上一步用了工具，这一步没调但给出了实质内容 → 作为答案
             if tools_were_used and len(last_content.strip()) > 10:
-                print(f"\n>>> 最终答案: {last_content.strip()}")
+                trace(f"\n>>> 最终答案: {last_content.strip()}")
                 _finish_with_save(last_content.strip())
                 _stream_answer(last_content)
                 _stream_event("step", {"step": step, "status": "completed", "kind": "final"})
@@ -918,7 +924,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
             # 收尾步无工具也无标记：若有实质内容直接收；否则强制总结
             if reserve_final:
                 if len(last_content.strip()) > 10:
-                    print(f"\n>>> 最终答案: {last_content.strip()}")
+                    trace(f"\n>>> 最终答案: {last_content.strip()}")
                     _finish_with_save(last_content.strip())
                     _stream_answer(last_content)
                     return last_content
@@ -928,7 +934,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
                 return answer
             # 连续 4 步寒暄（没调工具也不是明确答案）→ 结束
             if not tools_were_used and len(last_content.strip()) > 5 and step >= 4:
-                print(f"\n(连续 {step} 步寒暄未调用工具，自动结束)")
+                trace(f"\n(连续 {step} 步寒暄未调用工具，自动结束)")
                 _finish_with_save(last_content)
                 _stream_answer(last_content)
                 return last_content
@@ -941,7 +947,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
             _ensure_not_cancelled()
             name = tc["function"]["name"]
             args = tc["function"]["arguments"]
-            print(f"[调工具] {name}({args})")
+            trace(f"[调工具] {name}({args})")
             _stream_event("tool_call", {
                 "step": step,
                 "tool": name,
@@ -952,7 +958,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
             if name == "web_search":
                 search_count += 1
                 if search_count >= 4:
-                    print(f"  (搜索已达上限，跳过)")
+                    trace(f"  (搜索已达上限，跳过)")
                     messages.append({
                         "role": "tool",
                         "tool_call_id": tc["id"],
@@ -973,7 +979,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
                     f"[Harness] 已阻止重复调用 {name}（参数与上一次完全相同）。"
                     "请更换参数，或基于已有 OBSERVATION 直接给出 FINAL ANSWER。"
                 )
-                print(f"  {block_msg}")
+                trace(f"  {block_msg}")
                 if traj:
                     traj.add_tool_call(step, name, args, block_msg)
                 messages.append({
@@ -984,7 +990,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
                 continue
 
             result = execute_tool_call(tc)
-            print(f"[工具返回] {result[:100]}")
+            trace(f"[工具返回] {result[:100]}")
             _stream_event("tool_result", {
                 "step": step,
                 "tool": name,
@@ -996,7 +1002,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
             content_for_llm = result
             if _self_repair_enabled() and looks_like_tool_error(result):
                 content_for_llm = result + self_repair_hint(name, result)
-                print(f"  [Harness自修] 已附加修复提示 → {name}")
+                trace(f"  [Harness自修] 已附加修复提示 → {name}")
 
             if traj:
                 traj.add_tool_call(step, name, args, result)
@@ -1013,7 +1019,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
         messages = CONTEXT.manage(messages, llm_call=_context_llm_wrapper)
         if len(messages) != before or CONTEXT.last_action:
             if CONTEXT.last_action:
-                print(f"  [上下文] {CONTEXT.last_action}")
+                trace(f"  [上下文] {CONTEXT.last_action}")
 
         # max_steps==1 且本步调了工具：循环将结束，立即强制总结
         if step == max_steps:
@@ -1022,11 +1028,11 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
                 reason=f"max_steps={max_steps}_after_tools",
             )
             if answer.strip():
-                print(f"\n>>> 最终答案: {answer.strip()}")
+                trace(f"\n>>> 最终答案: {answer.strip()}")
             _finish_with_save(answer.strip())
             return answer
 
-    print(f"\n(达到最大步骤 {max_steps}，停止)")
+    trace(f"\n(达到最大步骤 {max_steps}，停止)")
     # 最后一步若只有 tool_calls、content 为空，回退到此前有文本的 assistant 思考
     if not (last_content or "").strip():
         for m in reversed(messages):
@@ -1038,7 +1044,7 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
 
     fa = _extract_final_answer(last_content)
     if fa:
-        print(f">>> 最终答案: {fa}")
+        trace(f">>> 最终答案: {fa}")
         _finish_with_save(fa)
         _stream_answer(fa)
         return fa
@@ -1047,13 +1053,13 @@ def _run_react_loop(user_query, max_steps, tool_defs, history):
     if tools_were_used or not (last_content or "").strip():
         answer = _force_finalize(messages, reason="max_steps_no_final_answer")
         if answer.strip():
-            print(f">>> 最终答案: {answer.strip()}")
+            trace(f">>> 最终答案: {answer.strip()}")
         _finish_with_save(answer.strip())
         _stream_answer(answer)
         return answer
 
     if last_content.strip():
-        print(f">>> 最终答案: {last_content.strip()}")
+        trace(f">>> 最终答案: {last_content.strip()}")
     _finish_with_save(last_content.strip() if last_content.strip() else "")
     _stream_answer(last_content)
     return last_content

@@ -90,6 +90,11 @@ def reset_event_sink(token) -> None:
     _sink.reset(token)
 
 
+def current_event_sink() -> Optional[EventSink]:
+    """Read the installed sink when wrapping progress with a scope validator."""
+    return _sink.get()
+
+
 def request_cancel(event: Optional[threading.Event] = None) -> None:
     """置位取消信号（幂等）。
 

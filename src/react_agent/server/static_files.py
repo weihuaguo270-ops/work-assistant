@@ -29,4 +29,7 @@ def docs_troubleshoot_ui_html() -> bytes:
         html = html.replace(_RUNTIME_MARKER, snippet, 1)
     else:
         html = html.replace("<script>\n// ===== State =====", snippet + "\n<script>\n// ===== State =====", 1)
+    organization = resources.files("react_agent.server.static").joinpath("library_view.js").read_text(encoding="utf-8")
+    team = resources.files("react_agent.server.static").joinpath("team_workspace.js").read_text(encoding="utf-8")
+    html = html.replace("<!-- TEAM_WORKSPACE -->", f"<script>\n{organization}\n</script>\n<script>\n{team}\n</script>", 1)
     return html.encode("utf-8")

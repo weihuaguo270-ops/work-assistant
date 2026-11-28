@@ -9,6 +9,7 @@ import os
 import time
 import random
 import string
+from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Optional
 
@@ -267,12 +268,31 @@ def current_trajectory() -> Optional[Trajectory]:
     return _current_trajectory.get()
 
 
+_persist_trajectory: ContextVar[bool] = ContextVar("persist_trajectory", default=True)
+
+
+def recording_to_disk() -> bool:
+    return _persist_trajectory.get()
+
+
+@contextmanager
+def transient_trajectory():
+    """Keep request-local steps without writing query or observations to disk."""
+    token = _persist_trajectory.set(False)
+    trajectory = _current_trajectory.set(None)
+    try:
+        yield
+    finally:
+        _current_trajectory.reset(trajectory)
+        _persist_trajectory.reset(token)
+
+
 def finish_trajectory(final_answer: str = "") -> Optional[str]:
     trajectory = _current_trajectory.get()
     if trajectory is None:
         return None
     trajectory.set_final_answer(final_answer)
-    filepath = trajectory.save()
+    filepath = trajectory.save() if recording_to_disk() else None
     _current_trajectory.set(None)
     return filepath
 

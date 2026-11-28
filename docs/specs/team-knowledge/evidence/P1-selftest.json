@@ -1,0 +1,44 @@
+{
+  "schema_version": "spec-stage-gate/v1",
+  "spec_id": "team-knowledge",
+  "stage": "P1",
+  "timestamp": "2026-11-28T14:55:05.386860+00:00",
+  "command": [
+    "D:\\agent_learning_projects\\work-assistant\\.venv\\Scripts\\python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/apps/docs_troubleshoot/test_team_knowledge.py",
+    "tests/apps/docs_troubleshoot/test_personal_kb_e2e.py",
+    "tests/apps/docs_troubleshoot/test_team_knowledge_browser.py"
+  ],
+  "test_exit_code": 0,
+  "test_stdout": "..................................                                       [100%]\n============================== warnings summary ===============================\nsrc\\react_agent\\harness\\contracts\\parser.py:15\n  C:\\Users\\1\\.codex\\worktrees\\personal-kb-v1\\work-assistant\\src\\react_agent\\harness\\contracts\\parser.py:15: DeprecationWarning: react_agent.harness.schema is deprecated and will be removed after the P5 compatibility period. Use 'from react_agent.harness.contracts import validate_trajectory, normalize_trajectory, parse_trajectory, SCHEMA_VERSION' instead. See docs/specs/harness/evidence/phase5-migration/inventory.md for details.\n    from ..schema import (\n\nD:\\agent_learning_projects\\work-assistant\\.venv\\Lib\\site-packages\\_pytest\\config\\__init__.py:1464\n  D:\\agent_learning_projects\\work-assistant\\.venv\\Lib\\site-packages\\_pytest\\config\\__init__.py:1464: PytestConfigWarning: Unknown config option: cache_dir\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n34 passed, 2 warnings in 55.10s\n",
+  "test_stderr": "",
+  "acceptance_evidence": [
+    {
+      "id": "TK-P1-1",
+      "status": "complete",
+      "passed": true,
+      "missing": []
+    },
+    {
+      "id": "TK-P1-2",
+      "status": "in_progress",
+      "passed": true,
+      "missing": []
+    },
+    {
+      "id": "TK-P1-3",
+      "status": "complete",
+      "passed": true,
+      "missing": []
+    }
+  ],
+  "acceptance_pending": [
+    "TK-P1-2"
+  ],
+  "passed": false
+}

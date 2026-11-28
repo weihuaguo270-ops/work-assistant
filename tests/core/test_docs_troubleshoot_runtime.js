@@ -350,6 +350,8 @@ function testIdentityAndChatInputListenersBind() {
     "identity-confirm": makeListenerEl("identity-confirm"),
     "actor-input": makeListenerEl("actor-input"),
     "btn-change-actor": makeListenerEl("btn-change-actor"),
+    "btn-export-doc": makeListenerEl("btn-export-doc"),
+    "btn-cloud-logout": makeListenerEl("btn-cloud-logout"),
     "btn-reload-docs": makeListenerEl("btn-reload-docs"),
     "docs-search": makeListenerEl("docs-search"),
     "btn-add-doc": makeListenerEl("btn-add-doc"),
@@ -383,6 +385,7 @@ function testIdentityAndChatInputListenersBind() {
     handleFileSelect: noop,
     closeDetail: noop,
     editDocument: noop,
+    exportCurrentDocument: noop,
     sendChat: noop,
     createNewChatSession: noop,
     toggleChatHistoryMenu: noop,
@@ -719,7 +722,9 @@ function testStreamShowsToolProgressBetweenAnswerDeltas() {
   function makeElement() {
     return {
       children: [],
+      dataset: {},
       classList: { remove() {} },
+      querySelector() { return null; },
       append(...nodes) { nodes.forEach(node => this.appendChild(node)); },
       appendChild(node) { this.children.push(node); node.parentNode = this; },
       setAttribute() {},
@@ -798,4 +803,27 @@ testQuoteHelpersExecute();
 testDocsSearchAndTagHelpersExecute();
 testStreamErrorNormalization();
 testStreamShowsToolProgressBetweenAnswerDeltas();
-console.log("ok");
+
+
+// Organization changes presentation only: OR tags, descending updates, inclusive local dates.
+{
+  const library = require('../../src/react_agent/server/static/library_view.js');
+  const documents = [
+    {id:'a', updated_at:'2026-11-01T12:00:00', tags:['Data'], owner_id:'alice'},
+    {id:'b', updated_at:'2026-11-03T12:00:00', tags:['Design'], owner_id:'bob'},
+    {id:'c', updated_at:'2026-11-02T12:00:00', tags:['Data','Design'], owner_id:'alice'},
+  ];
+  assert.deepStrictEqual(library.organize(documents, {}).documents.map(d=>d.id), ['b','c','a']);
+  const grouped = library.organize(documents, {groupBy:'tags', tags:['data','design'], groupName:'本周关注'});
+  assert.strictEqual(grouped.groups.length, 1);
+  assert.strictEqual(grouped.groups[0].label, '本周关注');
+  assert.strictEqual(grouped.documents.length, 3);
+  assert.deepStrictEqual(library.organize(documents, {since:'2026-11-02',until:'2026-11-02',memberId:'alice'}).documents.map(d=>d.id), ['c']);
+  assert.strictEqual(library.organize(documents,{tags:['missing']}).documents.length,0);
+  assert.strictEqual(documents.length,3);
+  const params = library.requestFilters({tags:['Data','Design'],since:'2026-11-02',until:'2026-11-02'});
+  assert.deepStrictEqual(params.getAll('tags'), ['Data','Design']);
+  assert.ok(Date.parse(params.get('until')) > Date.parse(params.get('since')));
+}
+
+console.log('ok');
