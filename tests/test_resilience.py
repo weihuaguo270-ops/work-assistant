@@ -261,7 +261,8 @@ def test_tool_guard_blocks_when_detached_calls_saturated(monkeypatch):
     from react_agent import resilience
     from react_agent.resilience import ToolGuard
 
-    monkeypatch.setattr(resilience, "_detached_calls", resilience.MAX_DETACHED_CALLS)
+    # Mock the observation without racing live worker bookkeeping.
+    monkeypatch.setattr(resilience, "detached_call_count", lambda: resilience.MAX_DETACHED_CALLS)
     guard = ToolGuard()
     result = json.loads(guard.wrap(lambda tc: "ok")(
         {"function": {"name": "get_time", "arguments": "{}"}}))
