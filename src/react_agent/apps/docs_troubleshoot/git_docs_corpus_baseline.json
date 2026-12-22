@@ -4,7 +4,7 @@
     "CONTRIBUTING_DOCS.md": "acb36e75802c2233922eaa4e608a4cbfb73adb84e0c95dc0fade80a026a563aa",
     "EXPERIMENTAL.md": "4f31c3d40fb5fb026955d51b69ece55991f137b02276d3e7410282b346086612",
     "PORTFOLIO_POSITIONING_CHECKLIST.md": "a9a8803a55fab9d76a5ef15262d1978aa80d8d35f5637250a3a63152b7a3d605",
-    "PRODUCTION_MATURITY.md": "499433051cff205d206cc93d7946d2dc8f5f2af22c304117e5ad5f8e9d7f3248",
+    "PRODUCTION_MATURITY.md": "ed500fd06210630388090e3827a3185f19092841969bfc5ba80e49752ad10476",
     "PROJECT_CONTEXT.md": "24e104eafe515a39572b54d197fa35c15e5b4a6b977489e2fe941923eaf53a8a",
     "PROJECT_STATUS_SUMMARY.md": "1b9f6c7d1f374f730f0ef13e5a0f61a24de6b5aa0dcc23466686736d619b8d29",
     "README.md": "04b73e8a3e300cf8509f49f9dacf184ce255048d6a89d9c7256b1dd5a30538e5",
@@ -33,9 +33,9 @@
     "archive/2026-q4/reorganization-execution-plan.md": "a85add78e137a475f8d79fc8f07b0042b716953cf7f92de7be91beb71b72cb21",
     "daily_smoke/README.md": "aa189023b4daed6b0e3e9321a502a455ea2776d06ce77ea92f1c4fdf79d0124b",
     "daily_smoke/VARIANCE.md": "9f9d32ff8ede65dd7d0d7a5d291f3c42aa7c5882a03b714ec4d598e5910be462",
-    "features/application-direction.md": "3c326890d8d6beb677bbd2fece304298e7d5cc0ad1049bf1053b76a031bf679b",
+    "features/application-direction.md": "d2caad4db6b842f044d51895e7d488963967dd2fa23d33c78c45ae6fdb1c4b70",
     "features/deploy.md": "aa42dd33f403d191e1630f9d7d7117cc36c061e74d1642f922c13a48399bd332",
-    "features/evidence-docs-troubleshoot.md": "c8592ce0077733020e46db56949b5b9ecadf86e5afcdf2ab4550933d8f469b2e",
+    "features/evidence-docs-troubleshoot.md": "f79f8a3daf35604a899192cfc47bf758069f062d45ec4f1dc5e4afebc815404b",
     "features/plugins.md": "2a3893e8ca5772ec47fe00c9705d82a569af8c51c2321019b26f22e6663c784f",
     "features/portability.md": "d0c37400b27755966ea78457d5675aa691a74ea19a7720fe823dc37d36f1bb4f",
     "features/sandbox-security.md": "fff4d505b75557505b1367f9fd7dcb32128d48c226b3838dac0405dd906003b5",
@@ -98,6 +98,6 @@
     "testing/frameworks/software-task-runner.md": "d49c429c594a4a85f746457fbd568c3f9505219a770c4b34829938c02020f5af",
     "testing/frameworks/step-watcher-baseline.md": "2f1f5ac3c5773029a80a65c01df257495e80c29d6bb8447ff880a9689531643d"
   },
-  "generated_at": "2026-11-28T16:04:26Z",
+  "generated_at": "2026-12-22T16:06:19Z",
   "note": "git-docs 评测语料基线；docs/ 变更后请复核 git_docs_cases.json 断言后刷新"
 }
