@@ -35,7 +35,7 @@
     "daily_smoke/VARIANCE.md": "9f9d32ff8ede65dd7d0d7a5d291f3c42aa7c5882a03b714ec4d598e5910be462",
     "features/application-direction.md": "d2caad4db6b842f044d51895e7d488963967dd2fa23d33c78c45ae6fdb1c4b70",
     "features/deploy.md": "aa42dd33f403d191e1630f9d7d7117cc36c061e74d1642f922c13a48399bd332",
-    "features/evidence-docs-troubleshoot.md": "3a062852c719d8d8857454f5af8eda10858758779d8a49f6bf26c8cc8ff24043",
+    "features/evidence-docs-troubleshoot.md": "6cb5101fb4365283209c1c4398d3b0f2eb93b5082eea7d45ad3d1bddbed7adb8",
     "features/plugins.md": "2a3893e8ca5772ec47fe00c9705d82a569af8c51c2321019b26f22e6663c784f",
     "features/portability.md": "d0c37400b27755966ea78457d5675aa691a74ea19a7720fe823dc37d36f1bb4f",
     "features/sandbox-security.md": "fff4d505b75557505b1367f9fd7dcb32128d48c226b3838dac0405dd906003b5",
@@ -98,6 +98,6 @@
     "testing/frameworks/software-task-runner.md": "d49c429c594a4a85f746457fbd568c3f9505219a770c4b34829938c02020f5af",
     "testing/frameworks/step-watcher-baseline.md": "2f1f5ac3c5773029a80a65c01df257495e80c29d6bb8447ff880a9689531643d"
   },
-  "generated_at": "2026-12-22T16:25:03Z",
+  "generated_at": "2026-12-22T16:35:39Z",
   "note": "git-docs 评测语料基线；docs/ 变更后请复核 git_docs_cases.json 断言后刷新"
 }
